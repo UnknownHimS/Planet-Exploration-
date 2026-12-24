@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Space Explorer: Mars Expedition</title>
+<meta name="claude:search" content="A space exploration game. Fly a ship through an orbiting 3D solar system, land on Mars, then collect samples in a first-person ASCII world while avoiding aliens.">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#02040a;color:#dbe7f0;font:14px system-ui,sans-serif;touch-action:none}
+canvas{display:block}button{background:#0d1a2acc;color:#dbe7f0;border:1px solid #3b6c8c;border-radius:6px;padding:10px 14px;font:inherit;user-select:none}
+.tag{position:fixed;transform:translate(-50%,-100%);padding:2px 6px;font-size:11px;white-space:nowrap;background:none;border:0;text-shadow:0 0 4px #000}
+#panel{position:fixed;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;max-width:320px;background:#08121ee8;border-left:3px solid #e2673c;padding:12px;display:none}
+#pad{position:fixed;bottom:calc(10px + env(safe-area-inset-bottom));left:8px;right:8px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .8s}
+#msg{position:fixed;top:40%;width:100%;text-align:center;font-size:18px;pointer-events:none;text-shadow:0 0 6px #000}
+.stick{position:fixed;bottom:calc(76px + env(safe-area-inset-bottom));width:120px;height:120px;border-radius:50%;border:2px solid #3b6c8c;background:#0d1a2a88;touch-action:none}.stick i{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:#29c8ffaa}.stick span{position:absolute;top:-18px;width:100%;text-align:center;font-size:11px;pointer-events:none}[hidden]{display:none!important}
+</style></head><body>
+<div id="tags"></div><div id="panel"></div><div id="msg"></div>
+<div id="pad"><button data-k="-">Speed −</button><button data-k="+">Speed +</button><button id="follow">Follow ship</button><button id="reset">Reset view</button></div>
+<div class="stick" id="L" style="left:16px"><i></i><span>Turn / thrust</span></div><div class="stick" id="Rs" style="right:16px"><i></i><span>Up / down</span></div>
+<div id="fade"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+if(!window.THREE)$('msg').textContent='3D library failed to load. Check your connection and reload.';
+const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.setSize(innerWidth,innerHeight);document.body.prepend(R.domElement);
+let scene=new THREE.Scene();const space=scene,cam=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,3000);
+onresize=()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();R.setSize(innerWidth,innerHeight)};
+const V=(x,y,z)=>new THREE.Vector3(x,y,z),M=(g,m,p,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);p.add(o);return o},std=c=>new THREE.MeshStandardMaterial({color:c,roughness:.7});
+function tex(base,alt,n,bands){const c=document.createElement('canvas');c.width=512;c.height=256;const g=c.getContext('2d');g.fillStyle=base;g.fillRect(0,0,512,256);
+for(let i=0;i<n;i++){g.fillStyle=alt[i%alt.length];g.globalAlpha=.15+Math.random()*.4;const y=Math.random()*256;
+if(bands)g.fillRect(0,y,512,2+Math.random()*14);else{const x=Math.random()*512,r=2+Math.random()**3*26;for(let j=0;j<7;j++){g.beginPath();g.arc(x+(Math.random()-.5)*r*2,y+(Math.random()-.5)*r,r*Math.random(),0,7);g.fill()}}}
+return new THREE.CanvasTexture(c)}
+scene.add(new THREE.AmbientLight(0x556070,.7));scene.add(new THREE.PointLight(0xfff0d0,1.6));
+M(new THREE.SphereGeometry(7,32,32),new THREE.MeshBasicMaterial({map:tex('#ffb020',['#fff080','#e05000'],500)}),scene);
+const sp=[];for(let i=0;i<4500;i++)sp.push(...V(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize().multiplyScalar(900).toArray());
+const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));scene.add(new THREE.Points(sg,new THREE.PointsMaterial({size:1.5,sizeAttenuation:false})));
+// name,size,orbit,speed,spin,inclination,base,details,count,bands
+const planets=[['Mercury',.8,12,.16,.1,.12,'#8d8580',['#55504c','#bbb'],300],['Venus',1.4,17,.12,.05,.06,'#d8a95c',['#f0d090','#a87830'],160,1],['Earth',1.5,23,.1,.6,0,'#1c559c',['#3d7a3a','#8a7a45','#fff'],130],['Mars',1.2,30,.08,.55,.03,'#b4512c',['#7c301c','#d8784a','#5a2415'],300],['Jupiter',3.8,43,.045,1.2,.02,'#c8a47c',['#eee0c8','#8a5a3a'],90,1],['Saturn',3.1,57,.033,1.1,.04,'#d8c08c',['#f4e4b8','#a89060'],70,1],['Uranus',2.2,69,.023,.8,.01,'#8fd0d8',['#b8ecf0','#70b0c0'],30,1],['Neptune',2.1,80,.018,.8,.03,'#3456c8',['#5c80e8','#203880'],40,1]].map(([name,s,r,v,spin,inc,b,d,n,bd],i)=>{
+const plane=new THREE.Group();plane.rotation.x=inc;scene.add(plane);
+const line=[];for(let k=0;k<=128;k++){const a=k/128*6.283;line.push(V(Math.cos(a)*r,0,Math.sin(a)*r))}plane.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(line),new THREE.LineBasicMaterial({color:0x24405c})));
+const mesh=M(new THREE.SphereGeometry(s,32,32),new THREE.MeshStandardMaterial({map:tex(b,d,n,bd)}),plane);
+if(name==='Saturn'){const ring=M(new THREE.RingGeometry(s*1.35,s*2.3,64),new THREE.MeshBasicMaterial({color:0xcdb88a,side:2,transparent:true,opacity:.65}),mesh);ring.rotation.x=-1.25}
+const tag=document.createElement('button');tag.className='tag';tag.textContent=name==='Mars'?'◉ Mars':'🔒 '+name;tag.onclick=()=>pick(P);$('tags').append(tag);
+const P={name,s,r,v,spin,mesh,tag,a:i*1.9+.5};return P});
+const mars=planets[3];
+const ship=new THREE.Group(),hull=std(0xe8edf2),dark=std(0x252b33),glow=new THREE.MeshBasicMaterial({color:0x29c8ff});
+M(new THREE.CylinderGeometry(.18,.5,2.4,8),hull,ship).rotation.x=1.5708;
+M(new THREE.SphereGeometry(.28,16,12),std(0x1a6a9a),ship,0,.25,.35).scale.z=2;
+const flames=[];for(const x of[-1,1]){M(new THREE.BoxGeometry(1.3,.08,.8),hull,ship,x*.9,0,-.5).rotation.y=x*.4;
+M(new THREE.CylinderGeometry(.22,.25,1,12),dark,ship,x*.6,-.05,-.8).rotation.x=1.5708;
+M(new THREE.CircleGeometry(.17,12),glow,ship,x*.6,-.05,-1.31).rotation.y=Math.PI;
+const f=M(new THREE.ConeGeometry(.15,1,8),glow,ship,x*.6,-.05,-1.8);f.rotation.x=-1.5708;flames.push(f);
+M(new THREE.BoxGeometry(.08,.55,.08),dark,ship,x*.45,-.5,.2);M(new THREE.BoxGeometry(.3,.06,.4),dark,ship,x*.45,-.78,.2);
+M(new THREE.SphereGeometry(.07),new THREE.MeshBasicMaterial({color:x<0?0xff3030:0x30ff60}),ship,x*1.55,0,-.75)}
+ship.position.set(18,4,28);ship.scale.setScalar(.8);scene.add(ship);
+let yaw=.3,pitch=.75,dist=105,follow=false,speed=8,mode='space',t=0,from,dust,vel;const keys={},ptr=new Map();let pinch=0;
+const el=R.domElement;
+el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);ptr.set(e.pointerId,e)};
+el.onpointerup=el.onpointercancel=e=>{ptr.delete(e.pointerId);pinch=0};
+el.onpointermove=e=>{const o=ptr.get(e.pointerId);if(!o)return;ptr.set(e.pointerId,e);
+if(ptr.size>1){const[a,b]=[...ptr.values()],d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);if(pinch)zoom(pinch/d);pinch=d}
+else{yaw-=(e.clientX-o.clientX)*.006;pitch=Math.max(-1.4,Math.min(1.4,pitch+(e.clientY-o.clientY)*.006))}};
+const zoom=k=>dist=Math.max(5,Math.min(260,dist*k));
+onwheel=e=>zoom(1+Math.sign(e.deltaY)*.1);
+onkeydown=e=>keys[e.key.toLowerCase()]=1;onkeyup=e=>keys[e.key.toLowerCase()]=0;
+const axis={L:[0,0],Rs:[0,0]};
+for(const id in axis){const el=$(id),knob=el.firstChild;const set=(x,y)=>{axis[id]=[x,y];knob.style.transform=`translate(${x*38}px,${y*38}px)`};
+const mv=e=>{const r=el.getBoundingClientRect();let x=(e.clientX-r.left-60)/45,y=(e.clientY-r.top-60)/45;const m=Math.max(1,Math.hypot(x,y));set(x/m,y/m)};
+el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);if(!follow)$('follow').onclick();mv(e)};el.onpointermove=e=>{if(el.hasPointerCapture(e.pointerId))mv(e)};el.onpointerup=el.onpointercancel=el.onlostpointercapture=()=>set(0,0)}
+function descend(){mode='wait';$('panel').style.display='none';$('tags').hidden=$('pad').hidden=$('L').hidden=$('Rs').hidden=true;$('msg').textContent='Atmospheric entry';fade(entry)}
+document.querySelectorAll('[data-k]').forEach(b=>{b.onpointerdown=()=>keys[b.dataset.k]=1;b.onpointerup=b.onpointerleave=b.onpointercancel=()=>keys[b.dataset.k]=0});
+$('follow').onclick=()=>{follow=!follow;dist=follow?12:105;pitch=follow?.35:.75;if(follow)yaw=ship.rotation.y+Math.PI};
+$('reset').onclick=()=>{follow=false;yaw=.3;pitch=.75;dist=105};
+function pick(p){if(mode!=='space')return;const q=$('panel');q.style.display='block';
+planets.forEach(x=>x.mesh.material.emissive.set(0));
+if(p!==mars)q.innerHTML='<b>DESTINATION UNAVAILABLE</b><p>This planet has not been unlocked yet.</p><button onclick="panel.style.display=\'none\'">Close</button>';
+else{p.mesh.material.emissive.set(0x501800);q.innerHTML='<b>Mars</b><p>Unlocked. Collect plant, rock and water samples. Hostile life detected.</p><button id="go">Explore</button> <button onclick="panel.style.display=\'none\'">Close</button>';
+$('go').onclick=()=>{q.innerHTML='<p>Set course for Mars?</p><button id="yes">Start engines</button>';$('yes').onclick=()=>{mode='fly';t=0;from=ship.position.clone();q.style.display='none';$('tags').hidden=$('pad').hidden=$('L').hidden=$('Rs').hidden=true;$('msg').textContent='Engines online'}}}}
+function fade(fn){$('fade').style.opacity=1;setTimeout(()=>{fn();$('fade').style.opacity=0},900)}
+function entry(){scene=new THREE.Scene();scene.background=new THREE.Color(0xc98a68);scene.fog=new THREE.Fog(0xc98a68,30,160);
+scene.add(new THREE.HemisphereLight(0xffe0c8,0x602818,1.1));
+const g=new THREE.PlaneGeometry(400,400,100,100),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),d=Math.hypot(x,y);p.setZ(i,d<9?0:(Math.sin(x*.13)*Math.cos(y*.11)*3+Math.random()*.8)*Math.min(1,(d-9)/15))}g.computeVertexNormals();
+M(g,new THREE.MeshStandardMaterial({map:tex('#a8482a',['#6c2a18','#cc7a4c'],700),flatShading:true}),scene).rotation.x=-1.5708;
+for(let i=0;i<30;i++){const a=Math.random()*6.28,d=20+Math.random()*70,h=3+Math.random()*16;M(new THREE.CylinderGeometry(1,2+Math.random()*3,h,6),std(0x7a3522),scene,Math.cos(a)*d,h/2,Math.sin(a)*d)}
+const dp=new Float32Array(900);vel=[];for(let i=0;i<300;i++){const a=Math.random()*6.28,s=2+Math.random()*7;vel.push([Math.cos(a)*s,Math.sin(a)*s])}
+const dg=new THREE.BufferGeometry();dg.setAttribute('position',new THREE.BufferAttribute(dp,3));dust=new THREE.Points(dg,new THREE.PointsMaterial({color:0xe0a878,size:.4,transparent:true}));dust.visible=false;scene.add(dust);
+scene.add(ship);ship.rotation.set(0,0,0);mode='land';t=0}
+let last=performance.now();
+function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;
+planets.forEach(p=>{p.a+=p.v*dt;p.mesh.position.set(Math.cos(p.a)*p.r,0,Math.sin(p.a)*p.r);p.mesh.rotation.y+=p.spin*dt});
+space.updateMatrixWorld();flames.forEach(f=>f.visible=false);
+if(mode==='space'){
+const turn=(keys.a||keys.arrowleft?1:0)-(keys.d||keys.arrowright?1:0)-axis.L[0],th=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)-axis.L[1],up=(keys[' ']?1:0)-(keys.shift?1:0)-axis.Rs[1];
+if(keys['+']||keys['='])speed=Math.min(30,speed+10*dt);if(keys['-'])speed=Math.max(2,speed-10*dt);
+ship.rotation.y+=turn*1.8*dt;if(follow)yaw+=turn*1.8*dt;
+ship.translateZ(th*speed*dt);ship.position.y+=up*speed*.6*dt;flames.forEach(f=>f.visible=th>.1);
+const m=mars.mesh.getWorldPosition(V()),gap=ship.position.distanceTo(m),dy=m.y-ship.position.y;
+$('msg').textContent=follow?`Mars ${gap.toFixed(0)} away, ${Math.abs(dy)<1?'level':dy<0?'below you':'above you'}. Speed ${speed.toFixed(0)}`:'';
+if(gap<3.5)descend();
+const c=follow?ship.position:V(0,0,0);cam.position.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(dist).add(c);cam.lookAt(c);
+planets.forEach(p=>{const v=p.mesh.getWorldPosition(V()).add(V(0,p.s+.5,0)).project(cam);p.tag.style.display=v.z<1?'':'none';p.tag.style.left=(v.x+1)*innerWidth/2+'px';p.tag.style.top=(1-v.y)*innerHeight/2+'px'})}
+else if(mode==='fly'){t+=dt;const goal=mars.mesh.getWorldPosition(V()),k=Math.min(1,Math.max(0,t-1.5)/8),e=k*k*(3-2*k);
+const end=goal.clone().add(from.clone().sub(goal).setLength(2.4));ship.position.lerpVectors(from,end,e);ship.lookAt(goal);flames.forEach(f=>{f.visible=true;f.scale.y=.7+Math.random()*.6});
+const back=from.clone().sub(goal).setY(0).normalize();cam.position.lerp(ship.position.clone().addScaledVector(back,6).add(V(0,2,0)),Math.min(1,dt*3));cam.lookAt(goal.clone().lerp(ship.position,.5));
+if(t>1.5)$('msg').textContent=k<.7?'Cruising to Mars':'Approaching Mars';if(k>=1){mode='wait';$('msg').textContent='Atmospheric entry';fade(entry)}}
+else if(mode==='wait'){flames.forEach(f=>f.visible=true)}
+else{t+=dt;const k=Math.min(1,t/10),h=1+45*(1-k)**2,shake=t<4?(Math.random()-.5)*.25:0;
+ship.position.set(0,h-.35,-12*(1-k)**2);ship.rotation.x=t<4?.25*(1-t/4):0;
+flames.forEach(f=>{f.visible=t<10.5;f.scale.y=1+Math.random()});
+cam.position.set(9-3*k+shake,h*.8+3+shake,11);cam.lookAt(0,h*.85,0);
+$('msg').textContent=t<4?'Atmospheric entry':t<7?'Landing engines on':t<10?'Descending':t<11?'Touchdown':'Engines off';
+if(t>6.5&&t<12){dust.visible=true;const a=dust.geometry.attributes.position,u=t-6.5;vel.forEach(([x,z],i)=>{const w=(u+i*.013)%1.6;a.setXYZ(i,x*w,.2+w*(i%5)*.3,z*w)});a.needsUpdate=true;dust.material.opacity=Math.min(1,(12-t)/2)}else dust.visible=false;
+if(t>12.5){mode='done';fade(()=>location.href='mars.html')}}
+R.render(scene,cam)}
+requestAnimationFrame(loop);
+</script></body></html>
