@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pluto: The Big Screen</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#000;font:14px monospace;color:#eef4ff;touch-action:none}canvas{display:block}
+#tag{position:fixed;top:calc(8px + env(safe-area-inset-top));left:8px;right:8px;text-align:center;border:2px solid #8fb4e8;background:#0a1430b0;padding:6px}
+#sub{position:fixed;left:10px;right:10px;bottom:calc(16px + env(safe-area-inset-bottom));max-width:420px;margin:auto;background:#060a18f0;border:3px solid #8fb4e8;padding:14px;text-align:center}
+#sub b{display:block;margin-bottom:6px}#sub p{margin:0 0 12px;font-size:16px;line-height:1.4}
+button{font:bold 14px monospace;color:#eef4ff;background:#1a2748e6;border:3px solid #8fb4e8;border-radius:4px;padding:12px 20px}
+[hidden]{display:none!important}</style></head><body>
+<div id="tag">PLANET PLUTO · LANDING ZONE A7</div><div id="sub" hidden><b id="who"></b><p id="line"></p><button id="next">Next</button></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+if(!window.THREE){$('sub').hidden=false;$('line').textContent='3D library failed to load. Check your connection and reload.'}
+const T=THREE,R=new T.WebGLRenderer({antialias:false});R.setPixelRatio(1);R.setSize(innerWidth,innerHeight);document.body.prepend(R.domElement);
+const S=new T.Scene(),C=new T.PerspectiveCamera(75,innerWidth/innerHeight,.1,300);
+S.background=new T.Color(0x14204a);S.fog=new T.Fog(0x2a3c70,25,90);
+onresize=()=>{C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix();R.setSize(innerWidth,innerHeight)};
+S.add(new T.HemisphereLight(0xc0d4ff,0x303050,1));
+const mats={},lam=c=>mats[c]||(mats[c]=new T.MeshLambertMaterial({color:c})),lit=c=>new T.MeshBasicMaterial({color:c}),cube=new T.BoxGeometry(1,1,1),ball=new T.SphereGeometry(1,10,8);
+function add(g,m,x,y,z,w=1,h=1,d=1,p=S){const o=new T.Mesh(g,m);o.position.set(x,y,z);o.scale.set(w,h,d);p.add(o);return o}
+const box=(w,h,d,x,y,z,c,p)=>add(cube,lam(c),x,y,z,w,h,d,p);
+const group=(x,y,z,p=S)=>{const g=new T.Group();g.position.set(x,y,z);p.add(g);return g};
+// ground, mountains, banners
+box(120,.4,90,0,-.2,-50,0x8a9cc8);for(let i=-4;i<5;i++)add(new T.ConeGeometry(7,9+(i&1)*6,4),lam(0x6c80b8),i*11,4,-62);
+for(const x of[2,8,14]){box(.2,8,.2,x,4,-27,0x222a44);box(1.8,4,.1,x,5.6,-27,0x1c2650);box(.6,.6,.05,x,6,-26.9,0x8fb4e8)}
+// blocky people
+function man(x,z,body,head,p=S){const g=group(x,0,z,p);for(const s of[-1,1]){box(.3,.9,.3,s*.18,.45,0,body,g);box(.22,.85,.25,s*.52,1.4,0,body,g)}box(.75,.9,.4,0,1.35,0,body,g);box(.55,.55,.55,0,2.1,0,head,g);return g}
+for(let i=0;i<40;i++){const g=man(2+(i%10)*1.25,-18-(i/10|0)*1.8,0x9aa8c8,0xd0d8ee);box(.5,.1,.05,0,2.14,.29,0x222a44,g);box(.08,1.9,.08,.68,1.9,.2,0x222a44,g)}
+const com=man(.6,-13,0xdfe6f8,0xeef2ff);box(1.2,2,.1,0,1,-.3,0x26305a,com);box(.45,.12,.05,0,2.15,.29,0x111122,com);box(.1,.35,.3,0,2.5,0,0xeef2ff,com);
+// king on a white horse
+const king=group(3.6,0,-12);for(const x of[-.45,.45])for(const z of[-.8,.8])box(.3,1.3,.3,x,.65,z,0xe8ecfa,king);box(1.2,1,2.4,0,1.75,0,0xe8ecfa,king);box(.6,1.4,.6,0,2.6,1.2,0xe8ecfa,king);box(.65,.65,1.1,0,3.3,1.5,0xf4f6ff,king);for(const s of[-1,1])box(.15,.6,.15,s*.22,3.9,1.2,0xf4f6ff,king);
+const rider=man(0,-.3,0x2a2448,0x14142a,king);rider.position.y=1.5;box(1.3,1.9,.12,0,1.1,-.3,0x17142e,rider);add(cube,lit(0x40ff90),0,2.15,.29,.22,.14,.04,rider);
+box(.65,.15,.65,0,2.45,0,0xe0b84a,rider);for(const x of[-.25,0,.25])box(.12,.3,.12,x,2.65,.25,0xe0b84a,rider);
+// human ships, trucks and crew
+const ships=group(0,14,0);for(const[x,z]of[[-5,-17],[-9,-23],[-4,-29]]){const s=group(x,1.6,z,ships);box(3,1.2,6,0,0,0,0x8890a8,s);box(1.8,.8,2,0,.2,3.8,0xaab2c8,s);box(7,.25,2,0,0,-1,0x70789a,s);for(const k of[-1,1]){box(.3,1.6,1,k,1,-2.6,0x70789a,s);add(cube,lit(0x60d0ff),k*.8,0,-3.05,.7,.5,.1,s)}}
+const crew=group(0,0,0);
+for(const x of[-7.5,-4]){box(1.8,.9,1.2,x,.8,-15,0x70789a,crew);for(const k of[-.6,.6])box(.45,.45,1.4,x+k,.25,-15,0x151a28,crew)}
+// control room: screen frame and console
+for(const x of[-4.6,4.6])box(.3,8,.3,x,3,-5,0x14182c);for(const y of[.2,5.6])add(cube,lit(0x6aa8ff),0,y,-5,9.4,.08,.1);for(const x of[-4.4,4.4])add(cube,lit(0x6aa8ff),x,2.9,-5,.08,5.4,.1);
+box(10,.9,1,0,.35,-4.2,0x1c2240);for(let x=-3;x<=3;x+=1.5)add(cube,lit(0x3a78d0),x,.82,-4,.9,.04,.4);
+// your lawyer, same as pluto9, watching the screen
+const her=group(-1.5,0,-2.3);her.rotation.y=Math.PI-.5;
+add(new T.CylinderGeometry(.3,.75,1.7,10),lam(0xf6f6ff),0,.85,0,1,1,1,her);add(new T.CylinderGeometry(.3,.26,.75,10),lam(0xf6f6ff),0,2.05,0,1,1,1,her);
+const head=group(0,2.75,0,her);add(ball,lam(0xd8d6e8),0,0,0,.33,.4,.32,head);add(ball,lam(0xf4f4fc),0,.12,-.09,.39,.37,.34,head);box(.7,1.5,.2,0,-.68,-.26,0xf4f4fc,head);
+for(const s of[-1,1]){box(.14,1.3,.15,s*.35,-.52,.06,0xf4f4fc,head);box(.035,.55,.035,s*.23,.65,-.05,0x6a6880,head).rotation.z=-s*.45;add(ball,lam(0xc8aa68),s*.36,.9,-.05,.05,.05,.05,head);
+add(ball,lam(0x3a3a68),s*.12,.02,.3,.075,.03,.035,head);box(.19,.95,.21,s*.42,1.9,0,0xf6f6ff,her).rotation.z=s*.12}
+// shot: [look point, zoom]
+const SHOT={ship:[[-6,3,-20],65],land:[[-5,1.5,-18],60],king:[[3.6,3,-12],36],com:[[.6,2,-13],30],her:[[-1.5,2.5,-2.3],55],wide:[[0,2,-13],75],army:[[6,2,-19],55]};
+const N={S:'',Y:'YOU',H:'YOUR LAWYER',K:'KING',C:'COMMANDER'};
+// [speaker, line, shot, sound, shout, event]
+const STORY=[
+['S','The big screen flickers on. Human ships are coming down.','ship','VRRMMM'],
+['H','So those are your people. Watch carefully.','her'],
+['Y','Watching. Something’s wrong. Nobody is setting up camp.','land'],
+['S','The vehicles land... then take off again. They’re fleeing!','ship','FWOOSH!',0,'flee'],
+['K','HUH?!','king','!!',1],
+['K','You see that?! They are just lowly creatures! Hahaha! We are SUPERIOR BEINGS!!','king','HA HA HA',1],
+['C','I agree, my king. But we still need to be cautious. What if they flee to call their allies?','com'],
+['K','HOW DARE YOU! I can strip your rank, you know!','king','BAM!',1],
+['C','You can strip my rank. But you cannot strip my love for this planet.','com','...'],
+['H','(to you) Now THAT is a leader. He didn’t even blink.','her'],
+['Y','(to her) His logic is solid too. I respect that guy.','com'],
+['H','This planet is lucky to have him. Too bad he can’t hear us say it.','her'],
+['K','Hmph. Lucky for you, I am merciful. Speak, commander.','king'],
+['C','My king, do we know how many ships they have?','com'],
+['K','...No.','king'],
+['C','Their weapons? Their allies? How long until they return?','com'],
+['K','...No. No. And NO.','king','',1],
+['C','Then forty guards will not be enough if they come back in thousands.','army'],
+['K','Fine! We need to develop and max out our strategy. Then let’s go back and ask for that human’s help.','king'],
+['C','That’s wise, my king.','com'],
+['H','He means you. We name our price first: our freedom.','her'],
+['Y','And a way to end this without a war.','her'],
+['H','Ambitious. I like it.','her']];
+let step=0,shot='wide',fled=false,t=0,flee=0;const look=new T.Vector3(0,2,-13);
+function show(){const[w,line,s,fx,shout,ev]=STORY[step];shot=s;if(ev)fled=true;$('who').textContent=N[w];$('line').textContent=w==='Y'||w==='S'?line:'Translated: '+line;$('sub').hidden=false}
+$('next').onclick=()=>{if(++step<STORY.length)return show();location.href='pluto12.html'};
+setTimeout(show,2200);
+let last=performance.now();
+function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;const k=Math.min(1,dt*4),[p,fov]=SHOT[shot];
+look.lerp(new T.Vector3(...p),k);C.fov+=(fov-C.fov)*k;C.updateProjectionMatrix();
+const shake=STORY[step]&&STORY[step][4]&&!$('sub').hidden?Math.sin(t*45)*.015:0;C.position.set(shake,2.4+Math.sin(t*1.6)*.02,0);C.lookAt(look.x,look.y-.5,look.z);
+if(fled){flee+=dt;ships.position.y=flee*flee*2;ships.position.z=-flee*flee*4;crew.position.x=-flee*flee*5}else ships.position.y+=(0-ships.position.y)*Math.min(1,dt*1.8);
+R.render(S,C)}
+requestAnimationFrame(loop);
+</script></body></html>
