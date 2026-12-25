@@ -116,7 +116,7 @@ P.x=Math.max(-1.4,Math.min(1.4,P.x+(-sn*f+cs*r)*6*dt));P.z=Math.max(8.7,Math.min
 else{P.yaw=Math.atan2(Math.sin(P.yaw),Math.cos(P.yaw))*(1-k);P.pitch*=1-k;P.x*=1-k;
 if(mode!=='go')P.z+=((door<1?11:7)-P.z)*k;
 if(mode==='open'){door=Math.min(1,door+dt*.6);if(door===1&&P.z<7.2){mode='talk';$('hud').textContent='20 weapons are aimed at you.';show()}}
-if(mode==='go'){P.z=Math.max(3.6,P.z-1.8*dt);if(P.z===3.6){mode='done';$('fade').style.opacity=1;setTimeout(()=>location.href='pluto.html#2',900)}}}
+if(mode==='go'){P.z=Math.max(3.6,P.z-1.8*dt);if(P.z===3.6){mode='done';$('fade').style.opacity=1;setTimeout(()=>location.href='pluto2.html#2',900)}}}
 doors.forEach((d,i)=>d.position.x=(i?1:-1)*(1.05+door*2.1));
 C.position.set(P.x,2.1+(mode==='go'?Math.abs(Math.sin(t*8))*.07:0),P.z);C.rotation.set(P.pitch,P.yaw,0,'YXZ');
 hemi.color.copy(warm[0]).lerp(cold[0],door);hemi.groundColor.copy(warm[1]).lerp(cold[1],door);hemi.intensity=.75+.1*door;sun.intensity=.9*door;R.render(S,C)}
