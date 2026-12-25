@@ -147,5 +147,8 @@ function stir(){cbox.textContent='';const pot=el2('div','','Stir in circles');po
 pot.onpointerdown=e=>{pot.setPointerCapture(e.pointerId);last=e};pot.onpointerup=pot.onpointercancel=()=>last=null;
 pot.onpointermove=e=>{if(!last||done)return;n+=Math.hypot(e.clientX-last.clientX,e.clientY-last.clientY);last=e;const q=Math.min(100,n/25|0);pot.textContent=q+'% dissolved';pot.style.transform='rotate('+n/3+'deg)';if(q>=100){done=true;setTimeout(served,700)}}}
 function served(){$('cook').hidden=true;cooked2=true;at=[1,0,-3.4];scene([1,2.2,-3.4]);talk([['H','You would make a great husband. But I still cannot know for sure it is not harmful.'],['Y','Only one way to find out. Come to the table.']],free)}
-function eat(){dinner.visible=true;at=[0,0,-2.8];scene([0,1.5,-2]);eye=[0,2.4,.3];$('act').hidden=true;talk([['','You set two plates and two spoons, then serve the food.'],['H','You first.'],['Y','Mmm. It’s good. And I’m still alive.'],['H','...Okay. This is delicious. Do not tell the king.',[0,2,-2.6]]],()=>location.href='pluto.html#13')}
+function eat(){dinner.visible=true;at=[0,0,-2.8];scene([0,1.5,-2]);eye=[0,2.4,.3];$('act').hidden=true;talk([['','You set two plates and two spoons, then serve the food.'],['H','You first.'],['Y','Mmm. It’s good. And I’m still alive.'],['H','...Okay. This is delicious. Do not tell the king.',[0,2,-2.6]]],next13)}
+// same way part 9 moves on: jump by itself, with a button if it doesn't
+function next13(){$('sub').hidden=true;setTimeout(()=>{location.href='pluto13.html#13';setTimeout(()=>{const l=document.createElement('a');l.href='pluto13.html#13';l.textContent='Continue to part 13';
+l.style.cssText='position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:9;white-space:nowrap;background:#161c33;color:#fff;border:3px solid #8fb4e8;padding:14px 18px';document.body.append(l)},2000)},1100)}
 </script></body></html>
