@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pluto: Red Alert</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#eef4ff;font:14px monospace;touch-action:none}canvas{display:block}
+button{font:bold 14px monospace;color:#eef4ff;background:#1a2748e6;border:3px solid #8fb4e8;border-radius:4px;padding:12px 20px}
+#sub{position:fixed;left:10px;right:10px;bottom:calc(16px + env(safe-area-inset-bottom));max-width:420px;margin:auto;background:#060a18f0;border:3px solid #8fb4e8;padding:14px;text-align:center}
+#sub b{display:block;margin-bottom:6px}#sub p{margin:0 0 12px;font-size:16px;line-height:1.4}
+.lid{position:fixed;left:0;right:0;height:51%;background:#000;pointer-events:none;transition:height 1.2s}#top{top:0}#bot{bottom:0}
+#sfx{position:fixed;top:14%;left:0;right:0;text-align:center;font:900 italic 30px system-ui;color:#ff6a6a;text-shadow:2px 2px 0 #000;pointer-events:none}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity 1s}[hidden]{display:none!important}</style></head><body>
+<div id="sfx"></div><div id="sub" hidden><b id="who"></b><p id="line"></p><button id="next">Next</button></div>
+<div class="lid" id="top"></div><div class="lid" id="bot"></div><div id="fade"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+if(!window.THREE){$('sub').hidden=false;$('line').textContent='3D library failed to load. Check your connection and reload.'}
+const T=THREE,R=new T.WebGLRenderer({antialias:false});R.setPixelRatio(1);R.setSize(innerWidth,innerHeight);document.body.prepend(R.domElement);
+const S=new T.Scene(),C=new T.PerspectiveCamera(75,innerWidth/innerHeight,.1,400);
+S.background=new T.Color(0x0c0c1c);S.fog=new T.Fog(0x14142c,35,110);
+onresize=()=>{C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix();R.setSize(innerWidth,innerHeight)};
+const hemi=new T.HemisphereLight(0x9aa0c0,0x201418,.7);S.add(hemi);const alarm=new T.PointLight(0xff2020,1,22);alarm.position.set(0,5,-2);S.add(alarm);
+const mats={},lam=c=>mats[c]||(mats[c]=new T.MeshLambertMaterial({color:c})),lit=c=>new T.MeshBasicMaterial({color:c});
+const cube=new T.BoxGeometry(1,1,1),ball=new T.SphereGeometry(1,10,8);
+function add(g,m,x,y,z,w=1,h=1,d=1,p=S){const o=new T.Mesh(g,m);o.position.set(x,y,z);o.scale.set(w,h,d);p.add(o);return o}
+const box=(w,h,d,x,y,z,c,p)=>add(cube,lam(c),x,y,z,w,h,d,p),orb=(w,h,d,x,y,z,c,p)=>add(ball,lam(c),x,y,z,w,h,d,p);
+// cell: floor, walls, ceiling, bunk
+box(9,.4,16,0,-.2,-2,0x34343f);box(9,.4,16,0,6.2,-2,0x22222c);for(const x of[-4.5,4.5])box(.4,6,16,x,3,-2,0x3c3c4a);box(9,6,.4,0,3,5,0x3c3c4a);box(9,6,.4,0,3,-10,0x2a2a36);
+for(let z=-9;z<5;z+=2)for(const x of[-4.25,4.25])box(.1,6,.2,x,3,z,0x55556a);box(1.6,.3,3.4,-3.4,.8,0,0x55556a);
+const lamp=add(cube,lit(0xff3030),0,5.9,-2,1.4,.15,.5);
+// bars and sliding door at z=-4.5
+for(let x=-4.2;x<=4.2;x+=.6)if(Math.abs(x)>1.3)box(.1,6,.1,x,3,-4.5,0x8a8aa0);
+const door=new T.Group();S.add(door);for(let x=-1.2;x<=1.2;x+=.6)box(.1,5,.1,x,2.5,-4.5,0xa8a8c0,door);
+for(const y of[.1,2.4,5])box(2.6,.14,.14,0,y,-4.5,0xa8a8c0,door);box(9,1,.2,0,5.55,-4.5,0x2a2a36);
+// your lawyer
+const her=new T.Group();her.position.set(-1.7,0,-2.6);S.add(her);
+add(new T.CylinderGeometry(.3,.75,1.7,10),lam(0xf6f6ff),0,.85,0,1,1,1,her);add(new T.CylinderGeometry(.3,.26,.75,10),lam(0xf6f6ff),0,2.05,0,1,1,1,her);
+const head=new T.Group();head.position.set(0,2.75,0);her.add(head);
+orb(.33,.4,.32,0,0,0,0xd8d6e8,head);orb(.39,.37,.34,0,.12,-.09,0xf4f4fc,head);box(.7,1.5,.2,0,-.68,-.26,0xf4f4fc,head);
+for(const s of[-1,1]){box(.14,1.3,.15,s*.35,-.52,.06,0xf4f4fc,head);box(.035,.55,.035,s*.23,.65,-.05,0x6a6880,head).rotation.z=-s*.45;orb(.05,.05,.05,s*.36,.9,-.05,0xc8aa68,head);
+orb(.075,.03,.035,s*.12,.02,.3,0x3a3a68,head);box(.19,.95,.21,s*.42,1.9,0,0xf6f6ff,her).rotation.z=s*.12}
+// guard outside the bars
+const guard=new T.Group();guard.position.set(1.3,0,-6);S.add(guard);
+for(const s of[-1,1]){box(.32,.9,.36,s*.22,.45,0,0x1c2a22,guard);box(.18,.08,.06,s*.18,2.22,.36,0x000000,guard);box(.08,.35,.08,s*.25,2.72,0,0x4fd04a,guard);box(.14,.14,.14,s*.25,2.93,0,0x4fd04a,guard);box(.2,.2,.7,s*.4,1.55,.35,0x4fd04a,guard)}
+box(.85,.95,.5,0,1.38,0,0x2e4a34,guard);box(.8,.7,.7,0,2.2,0,0x4fd04a,guard);box(.22,.24,1.1,0,1.55,.95,0x222833,guard);
+// where the camera looks for each speaker
+const LOOK={HER:[-1.7,2.5,-2.6],GUARD:[1.3,2,-6],ROOM:[0,2.2,-5]};
+const NAMES={SYS:['','#ff8a8a'],YOU:['YOU','#eef4ff'],KING:['KING','#ffd060'],HER:['YOUR LAWYER','#8dffd0'],GUARD:['GUARD','#7aff6a']};
+// [speaker, line, camera target, effect]
+const STORY=[
+['SYS','RED ALERT. Unknown ships above Pluto.','ROOM','alert'],
+['KING','Prison. Both of them. Now.','ROOM'],
+['SYS','The prison block.','ROOM','cell'],
+['HER','I trust you. Just stay still. I have a plan.','HER'],
+['YOU','Why?'],
+['HER','Pretend you\u2019re dying.'],
+['YOU','Huh?!'],
+['SYS','You clutch your chest and hit the floor.','HER','fall'],
+['HER','Guard! Guard! Help him, someone! He needs medical attention!','GUARD'],
+['GUARD','Ha! Just let him die. It\u2019ll be quieter. He caused us a huge panic, you know.'],
+['HER','You know why the king sent us to prison, right?','HER'],
+['GUARD','Yeah. Those humans are literally trying to invade us.','GUARD'],
+['HER','Exactly. If he dies, we lose our hostage, and the only one who can tell us how to defeat them.','HER'],
+['HER','Now what happens if he dies, and the enemy is far more advanced than us?','GUARD'],
+['GUARD','Ahh... I\u2019m sorry! Wait, I\u2019ll open it!','GUARD','open']];
+let step=0,aim='ROOM',yaw=0,pitch=0,offX=0,offY=0,drag=null,done=false,t=0,fallen=false,opened=false,eye=2.1;
+function blink(){lids('50%');setTimeout(()=>lids('0'),900)}
+function show(){const[who,text,target,fx]=STORY[step];if(target)aim=target;offX=offY=0;
+if(fx==='cell')blink();if(fx==='fall')fallen=true;if(fx==='open')opened=true;
+$('sfx').textContent={alert:'WEE-OOO!',cell:'CLANG.',fall:'THUD!',open:'KLANK.'}[fx]||'';
+$('who').textContent=NAMES[who][0];$('who').style.color=NAMES[who][1];$('line').textContent=who==='YOU'||who==='SYS'?text:'Translated: '+text;$('sub').hidden=false}
+$('next').onclick=()=>{if(done)return;if(++step<STORY.length)return show();done=true;$('sub').hidden=true;$('fade').style.opacity=1;setTimeout(()=>location.href='pluto.html#10',1100)};
+const el=R.domElement;el.onpointerdown=e=>{drag=e;el.setPointerCapture(e.pointerId)};el.onpointerup=el.onpointercancel=()=>drag=null;
+el.onpointermove=e=>{if(!drag)return;offX-=(e.clientX-drag.clientX)*.006;offY=Math.max(-.6,Math.min(.6,offY-(e.clientY-drag.clientY)*.004));drag=e};
+const lids=h=>{$('top').style.height=$('bot').style.height=h};
+setTimeout(()=>lids('0'),300);setTimeout(show,1600);
+let last=performance.now();
+function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;
+const[x,y,z]=LOOK[aim],k=Math.min(1,dt*3);eye+=((fallen?.7:2.1)-eye)*k;
+const goalY=Math.atan2(-x,-z),goalP=Math.atan2(y-eye,Math.hypot(x,z))-.12;yaw+=(goalY-yaw)*k;pitch+=(goalP-pitch)*k;
+alarm.intensity=.8+.5*Math.sin(t*3);lamp.visible=true;if(opened)door.position.x+=(2.6-door.position.x)*k;
+C.position.set(0,eye+Math.sin(t*1.6)*.02,0);C.rotation.set(pitch+offY,yaw+offX,fallen?.22:0,'YXZ');R.render(S,C)}
+requestAnimationFrame(loop);
+</script></body></html>
