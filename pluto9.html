@@ -68,7 +68,8 @@ function show(){const[who,text,target,fx]=STORY[step];if(target)aim=target;offX=
 if(fx==='cell')blink();if(fx==='fall')fallen=true;if(fx==='open')opened=true;
 $('sfx').textContent={alert:'WEE-OOO!',cell:'CLANG.',fall:'THUD!',open:'KLANK.'}[fx]||'';
 $('who').textContent=NAMES[who][0];$('who').style.color=NAMES[who][1];$('line').textContent=who==='YOU'||who==='SYS'?text:'Translated: '+text;$('sub').hidden=false}
-$('next').onclick=()=>{if(done)return;if(++step<STORY.length)return show();done=true;$('sub').hidden=true;$('fade').style.opacity=1;setTimeout(()=>location.href='pluto.html#10',1100)};
+$('next').onclick=()=>{if(done)return;if(++step<STORY.length)return show();done=true;$('sub').hidden=true;$('fade').style.opacity=1;setTimeout(()=>(location.href='pluto10.html#10',setTimeout(()=>{const l=document.createElement('a');l.href='pluto10.html#10';l.textContent='Continue to part 10';
+l.style.cssText='position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:9;white-space:nowrap;background:#161c33;color:#fff;border:3px solid #8fb4e8;padding:14px 18px';document.body.append(l)},2000)),1100)};
 const el=R.domElement;el.onpointerdown=e=>{drag=e;el.setPointerCapture(e.pointerId)};el.onpointerup=el.onpointercancel=()=>drag=null;
 el.onpointermove=e=>{if(!drag)return;offX-=(e.clientX-drag.clientX)*.006;offY=Math.max(-.6,Math.min(.6,offY-(e.clientY-drag.clientY)*.004));drag=e};
 const lids=h=>{$('top').style.height=$('bot').style.height=h};
