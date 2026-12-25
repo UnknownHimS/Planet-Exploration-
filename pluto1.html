@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pluto: First Contact</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#eef4ff;font:14px monospace;touch-action:none}canvas{display:block}
+button{font:bold 14px monospace;color:#eef4ff;background:#1a2748e6;border:3px solid #8fb4e8;border-radius:4px;padding:12px 16px}
+#hud{position:fixed;top:env(safe-area-inset-top);left:0;right:0;padding:8px;background:#0008;text-align:center}
+#st{position:fixed;left:18px;bottom:calc(26px + env(safe-area-inset-bottom));width:120px;height:120px;border:3px solid #8fb4e8;border-radius:50%;background:#1a274866}
+#st i{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:#8fb4e8cc;pointer-events:none}
+#use{position:fixed;right:16px;bottom:calc(60px + env(safe-area-inset-bottom))}
+#sub{position:fixed;left:10px;right:10px;bottom:calc(16px + env(safe-area-inset-bottom));max-width:420px;margin:auto;background:#060a18f0;border:3px solid #8fb4e8;padding:14px;text-align:center}
+#sub b{display:block;margin-bottom:6px;color:#8dff7a}#sub p{margin:0 0 12px;font-size:16px}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .8s}[hidden]{display:none!important}</style></head><body>
+<div id="hud">Walk to the ship door.</div><div id="st"><i></i></div><button id="use" hidden>Open door</button>
+<div id="sub" hidden><b id="who"></b><p id="line"></p><button id="next"></button></div><div id="fade"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+if(!window.THREE)$('hud').textContent='3D library failed to load. Check your connection and reload.';
+// low-end friendly: no antialias, no shadows, 1x pixels, flat materials
+const T=THREE,R=new T.WebGLRenderer({antialias:false});R.setPixelRatio(1);R.setSize(innerWidth,innerHeight);document.body.prepend(R.domElement);
+const S=new T.Scene(),C=new T.PerspectiveCamera(70,innerWidth/innerHeight,.1,900);
+S.background=new T.Color(0x040306);S.fog=new T.Fog(0x2b1f1f,70,520);
+onresize=()=>{C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix();R.setSize(innerWidth,innerHeight)};
+const hemi=new T.HemisphereLight(),sun=new T.DirectionalLight(0xffcf9e,0);sun.position.set(-9,4,-2);S.add(hemi,sun);
+const warm=[new T.Color(0xffc0a0),new T.Color(0x401810)],cold=[new T.Color(0xc4c2da),new T.Color(0x45302c)];
+const cube=new T.BoxGeometry(1,1,1),mats={},lam=c=>mats[c]||(mats[c]=new T.MeshLambertMaterial({color:c}));
+const box=(w,h,d,x,y,z,c,p=S)=>{const o=new T.Mesh(cube,lam(c));o.scale.set(w,h,d);o.position.set(x,y,z);p.add(o);return o};
+// Pluto landscape: black sky, low sun, frozen plain, red-brown rock, cliff on the left, heart plain on the right
+const smooth=(a,b,v)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t)};
+const noise=(x,z)=>Math.sin(x*.11+Math.sin(z*.07)*2)*Math.cos(z*.13)+Math.sin(x*.29+z*.21)*.5+Math.sin(x*.05-z*.04)*.7;
+function height(x,z){const open=smooth(14,34,Math.hypot(x,(z-6)*.8));let h=noise(x,z)*1.1*open;
+const cx=(x+38)/17,cz=(z+52)/30;h+=17*Math.exp(-(cx*cx*cx*cx+cz*cz))*(1+noise(x*2.3,z*2.3)*.22); // left cliff
+h+=44*smooth(100,210,-z)*smooth(-50,20,x); // rising ground for the heart
+h+=(10+noise(x*.5,z*.5)*6)*smooth(170,290,Math.hypot(x,z))*smooth(-60,40,Math.abs(x+30));return h}
+const gg=new T.PlaneGeometry(640,640,128,128);gg.rotateX(-Math.PI/2);const gp=gg.attributes.position,gc=[];
+const snow=new T.Color(0xc9c6cc),shade=new T.Color(0x8b8792),rust=new T.Color(0x5a2c24),cream=new T.Color(0xe6d2b4),c=new T.Color();
+for(let i=0;i<gp.count;i++){const x=gp.getX(i),z=gp.getZ(i);gp.setY(i,height(x,z)-.03);
+c.copy(snow).lerp(shade,Math.random()*.7);const patch=noise(x*1.7+40,z*1.7);if(patch>.7)c.lerp(rust,Math.min(1,(patch-.7)*1.8));if(x<-20&&height(x,z)>5&&Math.random()<.4)c.copy(rust);
+const u=(x-34)/34,v=(-z-158)/34,heart=Math.pow(u*u+v*v-1,3)-u*u*v*v*v;
+if(heart<0)c.copy(cream).multiplyScalar(.96+Math.random()*.06);else if(heart<.5)c.lerp(rust,.75);
+gc.push(c.r,c.g,c.b)}
+gg.setAttribute('color',new T.Float32BufferAttribute(gc,3));gg.computeVertexNormals();
+S.add(new T.Mesh(gg,new T.MeshLambertMaterial({vertexColors:true})));
+// frosted rocks (instanced, so they are cheap to draw)
+function rockGeo(){const g=new T.DodecahedronGeometry(1,0).toNonIndexed(),a=g.attributes.position,col=[],v=new T.Vector3();
+for(let i=0;i<a.count;i++){v.fromBufferAttribute(a,i);v.multiplyScalar(1+Math.sin(v.x*7+v.y*5)*.18+Math.sin(v.z*9)*.14);a.setXYZ(i,v.x,v.y,v.z)}
+g.computeVertexNormals();const n=g.attributes.normal;
+for(let i=0;i<a.count;i++){const k=Math.floor(i/3);c.set(n.getY(i)>.55?0xd4d0d8:k%3?0x6e6670:0x5c332b);col.push(c.r,c.g,c.b)}
+g.setAttribute('color',new T.Float32BufferAttribute(col,3));return g}
+const rockMat=new T.MeshLambertMaterial({vertexColors:true}),dummy=new T.Object3D();
+for(let g=0;g<3;g++){const mesh=new T.InstancedMesh(rockGeo(),rockMat,70);
+for(let i=0;i<70;i++){let x,z;do{x=(Math.random()-.5)*150;z=30-Math.random()*130}while(Math.abs(x)<7&&z>-17);
+const near=Math.hypot(x,z-6)<18,sz=.25+Math.random()**3*(near?1.3:3);
+dummy.position.set(x,height(x,z)+sz*.2,z);dummy.scale.set(sz*1.3,sz*.75,sz);dummy.rotation.set(Math.random()*.4,Math.random()*6,Math.random()*.4);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix)}
+mesh.frustumCulled=false;S.add(mesh)}
+// big jagged blocks on the cliff
+const cliff=new T.InstancedMesh(rockGeo(),rockMat,45);
+for(let i=0;i<45;i++){const x=-24-Math.random()*26,z=-30-Math.random()*48,sz=2+Math.random()*3.5;
+dummy.position.set(x,height(x,z),z);dummy.scale.set(sz,sz*(.7+Math.random()),sz);dummy.rotation.set(Math.random(),Math.random()*6,Math.random());dummy.updateMatrix();cliff.setMatrixAt(i,dummy.matrix)}
+cliff.frustumCulled=false;S.add(cliff);
+// sky: stars, milky way, sun and the warm glow on the horizon
+function stars(n,size,color,place){const a=[];for(let i=0;i<n;i++)a.push(...place());const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(a,3));
+S.add(new T.Points(g,new T.PointsMaterial({color,size,sizeAttenuation:false,fog:false})))}
+const dome=()=>{const a=Math.random()*6.283,y=.06+Math.random()*.94,q=Math.sqrt(1-y*y)*450;return[Math.cos(a)*q,y*450,Math.sin(a)*q]};
+stars(500,1.5,0xbfc4d8,dome);stars(60,3,0xffffff,dome);
+stars(900,1,0x6c6880,()=>{const t=Math.random(),j=()=>(Math.random()-.5)*(Math.random()*90);return[-60+t*260+j(),90+t*230+j(),-330+j()]});
+function glowTex(w,h,draw){const cv=document.createElement('canvas');cv.width=w;cv.height=h;draw(cv.getContext('2d'));return new T.CanvasTexture(cv)}
+const sunDir=new T.Vector3(-.25,.17,-1).normalize();
+const sunSprite=new T.Sprite(new T.SpriteMaterial({map:glowTex(128,128,g=>{const q=g.createRadialGradient(64,64,0,64,64,64);
+q.addColorStop(0,'#fff');q.addColorStop(.07,'#fff2d0');q.addColorStop(.12,'rgba(255,190,120,.55)');q.addColorStop(1,'rgba(255,150,80,0)');g.fillStyle=q;g.fillRect(0,0,128,128)}),fog:false,depthWrite:false,blending:T.AdditiveBlending}));
+sunSprite.position.copy(sunDir).multiplyScalar(420);sunSprite.scale.set(130,130,1);S.add(sunSprite);
+const haze=new T.Mesh(new T.CylinderGeometry(440,440,150,32,1,true),new T.MeshBasicMaterial({map:glowTex(4,64,g=>{const q=g.createLinearGradient(0,0,0,64);
+q.addColorStop(0,'rgba(120,70,45,0)');q.addColorStop(.62,'rgba(120,75,52,.35)');q.addColorStop(.85,'rgba(185,130,90,.75)');q.addColorStop(1,'rgba(150,100,75,.6)');g.fillStyle=q;g.fillRect(0,0,4,64)}),side:T.BackSide,transparent:true,depthWrite:false,fog:false}));
+haze.position.y=45;S.add(haze);
+const mat=(c,o={})=>new T.MeshStandardMaterial(Object.assign({color:c,roughness:.95,flatShading:true},o));
+function add(g,m,p,x=0,y=0,z=0){const o=new T.Mesh(g,m);o.position.set(x,y,z);(p||S).add(o);return o}
+// ship: walk-through corridor with sliding door, exit at z=8
+const metal=mat(0x6c684c,{metalness:.5,roughness:.55,side:T.DoubleSide}),lamp=new T.MeshBasicMaterial({color:0xfff2c8}),steel=mat(0x3a382c,{metalness:.6});
+add(new T.CylinderGeometry(2.4,2.4,16,8,1,true,Math.PI/8),metal,0,0,1.8,16).rotation.x=Math.PI/2;
+add(new T.BoxGeometry(3.2,.2,16),steel,0,0,0,16);
+for(let z=8;z<=24;z+=3.2){add(new T.TorusGeometry(2.15,.2,4,8),mat(0x8a8464,{metalness:.4}),0,0,1.8,z).rotation.z=Math.PI/8;for(const s of[-1,1]){add(new T.BoxGeometry(.5,.08,1),lamp,0,s*.9,3.7,z+1.5);add(new T.CylinderGeometry(.18,.18,2.6,8),steel,0,s*1.9,.6,z+1.6).rotation.x=Math.PI/2}}
+for(let z=8.3;z<24;z+=.4)add(new T.BoxGeometry(2.2,.04,.12),metal,0,0,.12,z);
+add(new T.BoxGeometry(5,4.6,.3),metal,0,0,1.8,24.2);
+for(const z of[11,17,23]){const l=new T.PointLight(0xffd090,.8,12);l.position.set(0,3,z);S.add(l)}
+const doors=[-1,1].map(s=>{const d=add(new T.BoxGeometry(2.1,4,.25),mat(0x8a8060,{metalness:.5}),0,s*1.05,1.9,8.1);add(new T.BoxGeometry(.12,3,.3),new T.MeshBasicMaterial({color:0xffaa30}),d,-s*.9);return d});
+const hull=mat(0xd8d4d0,{metalness:.5,roughness:.4});
+for(const s of[-1,1]){add(new T.BoxGeometry(5,.3,5),hull,0,s*4.6,1.4,19);add(new T.CylinderGeometry(.8,1,6,12),steel,0,s*3.4,1.2,21).rotation.x=Math.PI/2;add(new T.SphereGeometry(.7,12,8),new T.MeshBasicMaterial({color:0x30c8ff}),0,s*3.4,1.2,24)}
+add(new T.BoxGeometry(3.4,.6,13),hull,0,0,4.35,17.5);
+// green aliens with guns aimed at the ship (+z)
+function alien(x,y,z,boss){const g=new T.Group(),skin=0x4fd04a,suit=boss?0x7a1f2b:0x2e4a34;
+for(const s of[-1,1]){box(.32,.9,.36,s*.22,.45,0,0x1c2a22,g);box(.08,.1,.06,s*.17,2.12,.36,0x000000,g).scale.x=.2}
+box(.85,.95,.5,0,1.38,0,suit,g);box(.8,.7,.7,0,2.2,0,skin,g);
+for(const s of[-1,1]){box(.08,.35,.08,s*.25,2.72,0,skin,g);box(.14,.14,.14,s*.25,2.93,0,skin,g);box(.2,.2,.7,s*.4,1.55,.35,skin,g)}
+if(boss){box(.9,.18,.8,0,2.62,0,0xffc840,g);box(1.1,1.5,.1,0,1.15,-.34,0xb02a36,g);for(const s of[-1,1])box(.4,.2,.55,s*.55,1.9,0,0xffc840,g)}
+box(.22,.24,1.1,boss?.4:0,1.55,.95,0x222833,g);box(.14,.14,.14,boss?.4:0,1.55,1.55,0x7affd0,g);
+g.position.set(x,y,z);g.scale.setScalar(boss?1.25:1);S.add(g);return g}
+for(let r=0;r<4;r++){box(9,r*.55,2,0,r*.275,-3-r*2.2,0x66789a);for(let i=0;i<5;i++)alien((i-2)*1.6,r*.55,-3-r*2.2)} // 20 soldiers
+const boss=alien(0,0,1,true);
+// story lines, subtitles only
+const STORY=[['COMMANDER','Translated: Who are you?','Answer'],['YOU','We are humans from planet Earth.','Next'],['COMMANDER','Translated: Come here.','Walk to him']];
+const P={x:0,z:22,yaw:0,pitch:0};let mode='walk',door=0,t=0,step=0,axis=[0,0],look=null;
+function show(){const[w,l,b]=STORY[step];$('who').textContent=w;$('line').textContent=l;$('next').textContent=b;$('sub').hidden=false}
+$('next').onclick=()=>{if(++step<STORY.length)return show();$('sub').hidden=true;mode='go';t=0};
+$('use').onclick=()=>{mode='open';t=0;axis=[0,0];$('use').hidden=$('st').hidden=true;$('hud').textContent='Airlock opening...'};
+const st=$('st'),knob=st.firstChild,set=(x,y)=>{axis=[x,y];knob.style.transform=`translate(${x*38}px,${y*38}px)`};
+const mv=e=>{const r=st.getBoundingClientRect(),x=(e.clientX-r.left-60)/45,y=(e.clientY-r.top-60)/45,m=Math.max(1,Math.hypot(x,y));set(x/m,y/m)};
+st.onpointerdown=e=>{st.setPointerCapture(e.pointerId);mv(e)};st.onpointermove=e=>{if(st.hasPointerCapture(e.pointerId))mv(e)};st.onpointerup=st.onpointercancel=st.onlostpointercapture=()=>set(0,0);
+const el=R.domElement;el.onpointerdown=e=>{look=e;el.setPointerCapture(e.pointerId)};el.onpointerup=el.onpointercancel=()=>look=null;
+el.onpointermove=e=>{if(mode!=='walk'||!look||look.pointerId!==e.pointerId)return;P.yaw-=(e.clientX-look.clientX)*.006;P.pitch=Math.max(-.8,Math.min(.8,P.pitch-(e.clientY-look.clientY)*.004));look=e};
+const keys={};onkeydown=e=>{keys[e.key.toLowerCase()]=1;if(e.key.toLowerCase()==='f'&&!$('use').hidden)$('use').onclick()};onkeyup=e=>keys[e.key.toLowerCase()]=0;
+let last=performance.now();
+function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000),k=Math.min(1,dt*3);last=now;t+=dt;
+if(mode==='walk'){const f=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)-axis[1],r=(keys.d?1:0)-(keys.a?1:0)+axis[0],sn=Math.sin(P.yaw),cs=Math.cos(P.yaw);
+P.yaw+=((keys.arrowleft?1:0)-(keys.arrowright?1:0))*2*dt;
+P.x=Math.max(-1.4,Math.min(1.4,P.x+(-sn*f+cs*r)*6*dt));P.z=Math.max(8.7,Math.min(23.2,P.z+(-cs*f-sn*r)*6*dt));$('use').hidden=P.z>13}
+else{P.yaw=Math.atan2(Math.sin(P.yaw),Math.cos(P.yaw))*(1-k);P.pitch*=1-k;P.x*=1-k;
+if(mode!=='go')P.z+=((door<1?11:7)-P.z)*k;
+if(mode==='open'){door=Math.min(1,door+dt*.6);if(door===1&&P.z<7.2){mode='talk';$('hud').textContent='20 weapons are aimed at you.';show()}}
+if(mode==='go'){P.z=Math.max(3.6,P.z-1.8*dt);if(P.z===3.6){mode='done';$('fade').style.opacity=1;setTimeout(()=>location.href='pluto.html#2',900)}}}
+doors.forEach((d,i)=>d.position.x=(i?1:-1)*(1.05+door*2.1));
+C.position.set(P.x,2.1+(mode==='go'?Math.abs(Math.sin(t*8))*.07:0),P.z);C.rotation.set(P.pitch,P.yaw,0,'YXZ');
+hemi.color.copy(warm[0]).lerp(cold[0],door);hemi.groundColor.copy(warm[1]).lerp(cold[1],door);hemi.intensity=.75+.1*door;sun.intensity=.9*door;R.render(S,C)}
+requestAnimationFrame(loop);
+</script></body></html>
