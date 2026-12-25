@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pluto: The Royal Bedroom</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#eef4ff;font:14px monospace;touch-action:none}canvas{display:block}
+#sub{position:fixed;left:10px;right:10px;bottom:calc(16px + env(safe-area-inset-bottom));max-width:420px;margin:auto;background:#060a18f0;border:3px solid #8fb4e8;padding:14px;text-align:center}
+#sub b{display:block;margin-bottom:6px}#sub p{margin:0 0 12px;font-size:16px;line-height:1.4}
+button{font:bold 14px monospace;color:#eef4ff;background:#1a2748e6;border:3px solid #8fb4e8;border-radius:4px;padding:10px 16px;margin:3px}
+#score{position:fixed;top:calc(8px + env(safe-area-inset-top));left:8px;right:8px;text-align:center;background:#060a18e0;border:3px solid #8fb4e8;padding:8px;font-size:16px}[hidden]{display:none!important}</style></head><body>
+<div id="score" hidden></div><div id="sub" hidden><b id="who"></b><p id="line"></p><div id="btns"></div></div>
+<style>#act{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom));white-space:nowrap}
+#cook{position:fixed;inset:0;background:#f4f4f2;color:#111;text-align:center;overflow:auto;padding:calc(16px + env(safe-area-inset-top)) 10px 20px;font-size:16px}
+#board{position:relative;margin:12px auto;width:min(94vw,420px);min-height:340px;background:#e3bd7e;border:6px solid #c99c58;border-radius:12px;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:10px;padding:10px;box-sizing:border-box}
+.bowl{width:92px;height:92px;border-radius:50%;border:7px solid #fff;box-shadow:0 2px 6px #0005;font:bold 12px monospace;color:#111;padding:0;margin:0}
+#meat{position:relative;width:240px;height:170px;background:#d98a9a;border-radius:45% 55% 50% 50%}
+.poison{position:absolute;width:56px;height:56px;border-radius:50%;background:#8a20c0;border:3px dashed #fff;padding:0;margin:0;touch-action:none}
+#pot{width:250px;height:250px;border-radius:50%;border:16px solid #555;background:#8a5a30;touch-action:none;display:flex;align-items:center;justify-content:center;color:#fff}</style>
+<style>#stick{position:fixed;left:18px;bottom:calc(28px + env(safe-area-inset-bottom));width:120px;height:120px;border-radius:50%;border:3px solid #8fb4e8;background:#060a1880;touch-action:none}
+#knob{position:absolute;left:34px;top:34px;width:52px;height:52px;border-radius:50%;background:#8fb4e8;pointer-events:none}
+#act{bottom:calc(170px + env(safe-area-inset-bottom))}</style><div id="stick" hidden><div id="knob"></div></div><button id="act" hidden></button><div id="cook" hidden><p id="ctext"></p><div id="board"></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+if(!window.THREE){$('sub').hidden=false;$('line').textContent='3D library failed to load. Check your connection and reload.'}
+const T=THREE,R=new T.WebGLRenderer({antialias:false});R.setPixelRatio(1);R.setSize(innerWidth,innerHeight);document.body.prepend(R.domElement);
+const S=new T.Scene(),C=new T.PerspectiveCamera(75,innerWidth/innerHeight,.1,200);
+onresize=()=>{C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix();R.setSize(innerWidth,innerHeight)};
+S.add(new T.HemisphereLight(0xfff0d8,0x40203a,.85));const glow=new T.PointLight(0xffd080,.7,20);glow.position.set(0,4.5,-4);S.add(glow);
+const mats={},lam=c=>mats[c]||(mats[c]=new T.MeshLambertMaterial({color:c})),lit=c=>new T.MeshBasicMaterial({color:c}),cube=new T.BoxGeometry(1,1,1),ball=new T.SphereGeometry(1,10,8);
+function add(g,m,x,y,z,w=1,h=1,d=1,p=S){const o=new T.Mesh(g,m);o.position.set(x,y,z);o.scale.set(w,h,d);p.add(o);return o}
+const box=(w,h,d,x,y,z,c,p)=>add(cube,lam(c),x,y,z,w,h,d,p),orb=(w,h,d,x,y,z,c,p)=>add(ball,lam(c),x,y,z,w,h,d,p);
+const group=(x,y,z,p=S)=>{const g=new T.Group();g.position.set(x,y,z);p.add(g);return g};
+// royal castle bedroom
+box(11,.4,16,0,-.2,-3,0x6a3b2a);box(4,.05,9,0,.02,-3.5,0x8a1028);for(const x of[-2.1,2.1])box(.2,.06,9,x,.03,-3.5,0xd8aa40);
+for(const x of[-5.5,5.5])box(.4,6,16,x,3,-3,0x4a1c40);box(11,6,.4,0,3,-9,0x58234c);box(11,.4,16,0,6.2,-3,0x2a1028);
+for(const x of[-5.2,-1.7,1.2,5.2]){box(.4,6,.4,x,3,-8.7,0xe8e0d0);box(.7,.3,.7,x,5.7,-8.7,0xd8aa40);box(.7,.3,.7,x,.15,-8.7,0xd8aa40)}
+// window with Pluto night, curtains
+add(cube,lit(0x101a48),-3.4,3.2,-8.75,2.6,3,.05);add(ball,lit(0xc8c0b0),-3,3.9,-8.7,.35,.35,.02);add(cube,lit(0x8a9cc8),-3.4,2,-8.7,2.6,.6,.03);
+for(const x of[-4.8,-2])box(.45,3.6,.2,x,3.2,-8.55,0xa01838);
+// canopy bed
+box(2.6,.7,3.8,-4,.35,-5.5,0x7a4a20);box(2.5,.3,3.6,-4,.8,-5.5,0xf4eee0);box(2.55,.35,2.2,-4,.9,-4.7,0x8a1850);box(1.6,.25,.6,-4,1.05,-7,0xffffff);
+for(const x of[-5.2,-2.8])for(const z of[-7.3,-3.7])box(.15,3.8,.15,x,1.9,z,0xd8aa40);box(2.6,.2,3.8,-4,3.8,-5.5,0x8a1850);
+// door and chandelier
+box(1.8,3.6,.1,2.9,1.8,-8.75,0x3a1c10);orb(.08,.08,.08,2.4,1.8,-8.65,0xffd060);box(.06,1,.06,0,5.5,-4,0xd8aa40);box(1.6,.1,1.6,0,5,-4,0xd8aa40);
+for(const x of[-.7,.7])for(const z of[-4.7,-3.3])add(ball,lit(0xfff0b0),x,5.2,z,.14,.18,.14);
+// your lawyer
+const her=group(2.9,0,-8.2);
+add(new T.CylinderGeometry(.3,.75,1.7,10),lam(0xf6f6ff),0,.85,0,1,1,1,her);add(new T.CylinderGeometry(.3,.26,.75,10),lam(0xf6f6ff),0,2.05,0,1,1,1,her);
+const head=group(0,2.75,0,her);orb(.33,.4,.32,0,0,0,0xd8d6e8,head);orb(.39,.37,.34,0,.12,-.09,0xf4f4fc,head);box(.7,1.5,.2,0,-.68,-.26,0xf4f4fc,head);
+for(const s of[-1,1]){box(.14,1.3,.15,s*.35,-.52,.06,0xf4f4fc,head);box(.035,.55,.035,s*.23,.65,-.05,0x6a6880,head).rotation.z=-s*.45;orb(.05,.05,.05,s*.36,.9,-.05,0xc8aa68,head);
+orb(.075,.03,.035,s*.12,.02,.3,0x3a3a68,head);box(.19,.95,.21,s*.42,1.9,0,0xf6f6ff,her).rotation.z=s*.12}
+// food: brisls (raw, then cooked)
+const tray=group(0,1.6,.65,her);box(1,.06,.6,0,0,0,0xd8aa40,tray);const raw=group(0,.25,0,tray),cooked=group(0,.1,0,tray);cooked.visible=false;
+orb(.24,.22,.24,0,0,0,0x78c850,raw);for(const s of[-1,1])orb(.2,.24,.1,s*.16,0,0,0x4a9a48,raw).rotation.z=-s*.4;orb(.1,.1,.1,0,.2,0,0xb070d0,raw);
+box(.6,.14,.4,0,0,0,0xf4eee0,cooked);for(let i=0;i<8;i++)box(.16,.07,.08,(i%4)*.13-.2,.1,(i>3?.1:-.08),i%3?0xa8d860:0xb070d0,cooked).rotation.y=i;
+// ping pong set
+const pong=group(0,0,0);pong.visible=false;box(1.7,.1,3,0,1,-2.7,0x1c6a48,pong);for(const x of[-.83,0,.83])box(.03,.01,3,x,1.06,-2.7,0xffffff,pong);box(1.9,.2,.03,0,1.17,-2.7,0xeeeeee,pong);
+for(const x of[-.7,.7])for(const z of[-3.9,-1.5])box(.12,1,.12,x,.5,z,0x222222,pong);
+const mine=box(.4,.3,.06,0,1.25,-1.15,0xd02030,pong),hers=box(.4,.3,.06,0,1.25,-4.25,0x2050d0,pong),pb=orb(.07,.07,.07,0,1.3,-2.7,0xffffff,pong);
+// talking
+let mode='talk',view=[0,2,-7],eye=[0,2.4,.3],at=[2.9,0,-8.2],t=0;
+const HER=[-.5,2.3,-3.2],FOOD=[-.4,1.7,-2.6];
+function ui(who,text,buttons){$('sub').hidden=false;$('who').textContent=who;$('who').style.color=who==='YOU'?'#eef4ff':'#8dffd0';$('line').textContent=text;$('btns').textContent='';
+for(const[l,f]of buttons){const b=document.createElement('button');b.textContent=l;b.onclick=f;$('btns').append(b)}}
+function talk(list,then){let i=0;const n=()=>{if(i>=list.length)return then();const[w,text,v,fx]=list[i++];if(v)view=v;if(fx)fx();
+ui({H:'YOUR LAWYER',Y:'YOU',N:'PLUTO NEWS',G:'GUARD'}[w]||'',/[HNG]/.test(w)?'Translated: '+text:text,[['Next',n]])};n()}
+function menu(){mode='talk';view=HER;eye=[0,2.4,.3];pong.visible=false;tray.visible=true;$('score').hidden=true;at=[-.5,0,-3.2];
+ui('YOUR LAWYER','Translated: We have four hours. What should we do?',[['Logic games',()=>logic(0,0)],['Pluto fun facts',facts],['Play ping pong',startPong],['Rest',rest]])}
+const Q=[['A guard tells the truth on odd days and lies on even days. He says “Today is an even day.” Can he say that?',['Yes','No'],1],
+['Three boxes: gold, silver, iron. One holds the key. Only one label is true. Gold: “Key is here.” Silver: “Key is not here.” Iron: “Key is not in gold.” Where is it?',['Gold','Silver','Iron'],1],
+['What comes next? 2, 6, 12, 20, 30, …',['40','42','36'],1]];
+function logic(i,score){if(i>=Q.length)return talk([['H','You got '+score+' of '+Q.length+'. '+(score===3?'Impressive, for a lowly creature. I’m joking.':'Your brain is still warming up.'),HER]],menu);
+const[q,a,c]=Q[i];ui('YOUR LAWYER','Translated: '+q,a.map((x,n)=>[x,()=>talk([['H',n===c?'Correct!':'Wrong. It was '+a[c]+'.']],()=>logic(i+1,score+(n===c)))]))}
+function facts(){talk([['H','One day on Pluto lasts about six and a half Earth days.',HER],['H','One Pluto year is about 248 Earth years.'],['H','It has five moons. The biggest, Charon, is about half as wide as Pluto.'],['H','There is a giant heart-shaped plain of ice on the surface.'],['H','Some mountains here are made of frozen water, as hard as rock.'],['Y','And humans stopped calling it a planet in 2006.'],['H','Do NOT let the king hear that.']],menu)}
+// ping pong: first to 5
+let me=0,you=0,bx=0,bz=-2.7,vx=0,vz=0,wait=0,miss=0;
+function serve(dir){bx=0;bz=-2.7;vx=(Math.random()-.5)*.8;vz=dir*1.6;wait=1;miss=0}
+function board(){$('score').textContent='YOU '+me+' : '+you+' LAWYER  (drag to move)'}
+function startPong(){talk([['H','I brought a table, a net, two paddles and a ball. Winner roasts the loser.',HER,()=>{pong.visible=true;tray.visible=false;at=[0,0,-5];view=[0,1,-2.7];eye=[0,2.7,1.4]}]],()=>{mode='pong';$('sub').hidden=true;$('score').hidden=false;me=you=0;mine.position.x=0;serve(1);board()})}
+function finish(){mode='talk';view=[0,2.3,-5];
+if(you>me)return talk([['H','I win! You fight off an alien army, but a tiny white ball defeats you?'],['H','Even the king moves faster, and he is eating with five females.'],['Y','...That one hurt.']],menu);
+const back=r=>()=>talk([['Y',r],['H','How DARE you! I can strip your... okay. That was good. Rematch later.']],menu);
+ui('YOU','You win! Pick your roast.',['Your paddle was just decoration, right?','Some lawyer. You lost your own case.','Maybe ask the commander for lessons.'].map(r=>[r,back(r)]))}
+function play(dt){if(wait>0){wait-=dt}else{bx+=vx*dt;bz+=vz*dt;if(Math.abs(bx)>.78){vx=-vx;bx=Math.sign(bx)*.78}
+const h=hers.position,d=bx-h.x;h.x+=Math.sign(d)*Math.min(Math.abs(d),.6*dt);
+for(const[p,z,dir]of[[mine,-1.25,-1],[hers,-4.15,1]])if(!miss&&vz*dir<0&&(bz-z)*dir<=0){const off=bx-p.position.x;if(Math.abs(off)<.27){vz=dir*Math.min(3.2,Math.abs(vz)*1.08);vx=off*4}else miss=1}
+if(bz>-.7||bz<-4.7){bz>-.7?you++:me++;board();if(me>=5||you>=5)return finish();serve(bz>-.7?-1:1)}}
+pb.position.set(bx,1.13+Math.abs(Math.cos((bz+2.7)*2))*.35,bz)}
+const el=R.domElement,drag=e=>{if(mode==='pong')mine.position.x=Math.max(-.75,Math.min(.75,(e.clientX/innerWidth-.5)*2))};el.onpointerdown=el.onpointermove=drag;
+const look=new T.Vector3(0,2,-7);C.position.set(...eye);
+setTimeout(()=>talk([['','Hours later, you wake up in a royal bedroom inside the king’s castle.',[-2,1.8,-6]],['H','It’s me. I brought you food.',[1,2,-6],()=>at=[-.5,0,-3.2]],['Y','What is that? A cabbage?',FOOD],['H','Brisls. It is a vegetable, close to your cabbage. Let me cook it.',FOOD],['','She steams it with a little salt. The room smells warm.',FOOD,()=>{raw.visible=false;cooked.visible=true}],
+['H','I picked it because it is gentle, filling, and easy on a tired stomach.',HER],['H','Our doctors compared it with human samples. It is mostly water and fiber, with vitamin C, and no toxin your body cannot handle.',HER],['H','Cooking softens the tough fibers, so your body can digest it.',FOOD],['Y','Tastes better than prison.',FOOD],['H','The king is eating right now with five females. That takes at least four hours.',HER],['H','So ask me a question if you like, or pick something to do.',HER]],menu),800);
+let last=performance.now();
+function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;const k=Math.min(1,dt*3);
+const p=her.position,dx=at[0]-p.x,dz=at[2]-p.z,m=Math.hypot(dx,dz),step=Math.min(m,2.5*dt);if(m>.01){p.x+=dx/m*step;p.z+=dz/m*step}
+her.rotation.y=Math.atan2(-p.x,.3-p.z);p.y=m>.1?Math.abs(Math.sin(t*8))*.06:0;
+look.lerp(new T.Vector3(...view),k);C.position.lerp(new T.Vector3(...eye),k);C.lookAt(look.x,look.y-.45,look.z);if(mode==='walk')walk(dt);else $('stick').hidden=true;table.visible=!pong.visible;if(mode==='pong')play(dt);R.render(S,C)}
+requestAnimationFrame(loop);
+
+// kitchen (grey cabinets, steel fridge, marble counter, wood stools)
+box(1.1,3.2,1.3,4.7,1.6,-6.3,0xaab0b6);box(.05,1.4,.08,4.12,2,-6.3,0x555a60);
+box(1,1,4.4,4.8,.5,-3.3,0xb8b4ae);box(1.1,.1,4.5,4.75,1.05,-3.3,0xf4f2ee);box(.6,1.2,4.4,5,3.4,-3.3,0xb8b4ae);
+box(.9,.08,1,4.75,1.14,-2.4,0x151515);box(1,1,.9,4.75,.55,-2.4,0x8a9096);
+box(2.2,1,.8,3.6,.5,-.6,0xe8e6e2);box(2.4,.1,1,3.5,1.05,-.6,0xf4f2ee);for(const x of[2.8,3.8]){box(.5,.12,.5,x,.8,.25,0x7a4a28);box(.08,.8,.08,x,.4,.25,0x111111)}
+for(const[z,c]of[[-4.6,0x50a848],[-4.1,0xb070d0],[-3.6,0xc05060]])orb(.22,.18,.22,4.55,1.28,z,c);
+// hologram TV
+const tvc=document.createElement('canvas');tvc.width=512;tvc.height=288;const tvt=new T.CanvasTexture(tvc);
+const tv=add(new T.PlaneGeometry(3,1.7),new T.MeshBasicMaterial({map:tvt,transparent:true,opacity:.85,side:2}),-4.9,2.4,-1);tv.rotation.y=Math.PI/2;box(.3,.15,1.2,-5.1,1.2,-1,0x222844);
+function screen(a,b){const g=tvc.getContext('2d');g.fillStyle='#0a2a60';g.fillRect(0,0,512,288);g.strokeStyle='#60d0ff';g.lineWidth=8;g.strokeRect(4,4,504,280);g.fillStyle='#fff';g.textAlign='center';g.font='bold 40px monospace';g.fillText(a,256,120);g.fillText(b,256,180);tvt.needsUpdate=true}
+screen('TV OFF','');
+// dining table
+const table=group(0,0,-1.6);box(1.8,.1,1.1,0,1,0,0x5a2a18,table);for(const x of[-.8,.8])for(const z of[-.45,.45])box(.1,1,.1,x,.5,z,0xd8aa40,table);
+const dinner=group(0,1.08,0,table);dinner.visible=false;for(const z of[-.3,.3]){orb(.27,.03,.27,0,0,z,0xffffff,dinner);orb(.14,.07,.14,0,.04,z,0x8a4a20,dinner);box(.05,.02,.3,.38,0,z,0xc0c8d0,dinner);orb(.06,.02,.08,.38,0,z-.17,0xc0c8d0,dinner)}
+const pos={x:0,z:.8},keys={};let yaw=0,cooked2=false,near='';
+onkeydown=e=>keys[e.code]=1;onkeyup=e=>keys[e.code]=0;
+const stick=$('stick'),knob=$('knob');let sid=null,sx=0,sy=0,lid=null,lx=0,ly=0,tyaw=0,tpitch=-.15,pitch=-.15;
+function push(e){const r=stick.getBoundingClientRect();sx=(e.clientX-r.left-r.width/2)/45;sy=(e.clientY-r.top-r.height/2)/45;const m=Math.max(1,Math.hypot(sx,sy));sx/=m;sy/=m;knob.style.transform=`translate(${sx*40}px,${sy*40}px)`}
+function drop(){sid=null;sx=sy=0;knob.style.transform=''}
+stick.onpointerdown=e=>{sid=e.pointerId;stick.setPointerCapture(sid);push(e)};stick.onpointermove=e=>{if(e.pointerId===sid)push(e)};stick.onpointerup=stick.onpointercancel=drop;
+el.addEventListener('pointerdown',e=>{lid=e.pointerId;lx=e.clientX;ly=e.clientY;el.setPointerCapture(lid)});
+el.addEventListener('pointermove',e=>{if(e.pointerId!==lid||mode!=='walk')return;tyaw-=(e.clientX-lx)*.008;tpitch=Math.max(-1,Math.min(1,tpitch-(e.clientY-ly)*.005));lx=e.clientX;ly=e.clientY});
+const unlook=e=>{if(e.pointerId===lid)lid=null};el.addEventListener('pointerup',unlook);el.addEventListener('pointercancel',unlook);
+const blocked=(x,z)=>x<-4.6||x>4||z<-7.8||z>3||(x<-2.4&&z<-3.2)||(Math.abs(x)<1.2&&Math.abs(z+1.6)<.85)||(x>2.1&&z>-1.3&&z<.7);
+function free(){mode='walk';drop();lid=null;stick.hidden=false;pong.visible=false;tray.visible=false;$('sub').hidden=true}
+function walk(dt){const c=v=>Math.max(-1,Math.min(1,v));
+const f=c((keys.KeyW||keys.ArrowUp||0)-(keys.KeyS||keys.ArrowDown||0)-sy),r=c((keys.KeyD||0)-(keys.KeyA||0)+sx);
+tyaw+=((keys.ArrowLeft||0)-(keys.ArrowRight||0))*2*dt;const k=Math.min(1,dt*14);yaw+=(tyaw-yaw)*k;pitch+=(tpitch-pitch)*k;
+const x=pos.x+(-Math.sin(yaw)*f+Math.cos(yaw)*r)*3*dt,z=pos.z+(-Math.cos(yaw)*f-Math.sin(yaw)*r)*3*dt;if(!blocked(x,pos.z))pos.x=x;if(!blocked(pos.x,z))pos.z=z;
+C.position.set(pos.x,2.4,pos.z);C.rotation.set(pitch,yaw,0,'YXZ');
+const d=(a,b)=>Math.hypot(pos.x-a,pos.z-b);near=d(-3.8,-1)<2?'tv':d(3.6,-3.6)<2?'food':d(0,-1.6)<2&&cooked2?'eat':'';
+$('act').hidden=!near;$('act').textContent={tv:'Turn on TV',food:cooked2?'':'Look at the food',eat:'Eat'}[near]||'';if(!$('act').textContent)$('act').hidden=true}
+function scene(target){eye=[pos.x,2.4,pos.z];view=target;look.set(...target);mode='talk';$('act').hidden=true}
+$('act').onclick=()=>{if(near==='tv')news();else if(near==='food')found();else eat()};
+function rest(){mode='talk';$('sub').hidden=true;pong.visible=false;tray.visible=false;at=[1.5,0,-5];eye=[-1.8,2.3,-4.5];view=[-4,1.2,-6];
+setTimeout(()=>{eye=[-4,1.6,-6.4];view=[-4,3.6,-3.5]},1800);
+setTimeout(()=>ui('','You lie down on the royal bed and rest.',[['Get up',()=>{pos.x=-1.8;pos.z=-3;yaw=tyaw=.9;free();ui('','Use the stick to walk. Swipe the screen to look around. Find the TV and the kitchen.',[['Okay',()=>$('sub').hidden=true]])}]]),3600)}
+function news(){scene([-4.9,2.4,-1]);talk([['N','Humans are cowards!',0,()=>screen('HUMANS ARE','COWARDS')],['N','Our king prepared for battle.',0,()=>screen('OUR KING','IS READY')],['N','Then the humans fled, because they noticed how advanced and superior we are.',0,()=>screen('HUMANS','FLEE!')],['N','The commander is praised for his bravery and loyalty to our planet.',0,()=>screen('BRAVE','COMMANDER')],['G','I don’t know the whole story, but our king is greater!',0,()=>screen('GUARD','INTERVIEW')],['Y','What is this propaganda?!']],free)}
+function found(){at=[3,0,-4.9];scene([4.2,1.6,-4]);talk([['','You find alien plants and meat from an alien animal.'],['Y','Hey, what is this made of?'],['H','That is meat from a Plutonian animal. Some parts are poisonous. Remove them carefully and it is okay.',[3.2,2.2,-4.8]],['Y','Then let me cook it.'],['H','You? ...I am not sure. If you miss one piece, you get very sick.'],['H','...Fine. I will watch you. Very closely.']],cutting)}
+const cbox=$('board'),ctext=t=>$('ctext').textContent=t;
+function el2(tag,cls,text,parent=cbox){const e=document.createElement(tag);e.className=cls;e.textContent=text;parent.append(e);return e}
+function cutting(){$('sub').hidden=true;$('cook').hidden=false;cbox.textContent='';ctext('Hold each purple poison sac to cut it out carefully.');
+const m=el2('div','','');m.id='meat';let left=3;for(const[x,y]of[[30,30],[140,50],[80,100]]){const b=el2('button','poison','',m);b.style.left=x+'px';b.style.top=y+'px';let h;
+b.onpointerdown=()=>{b.style.opacity=.4;h=setTimeout(()=>{b.remove();if(!--left)stove()},700)};b.onpointerup=b.onpointerleave=b.onpointercancel=()=>{clearTimeout(h);b.style.opacity=1};b.oncontextmenu=e=>e.preventDefault()}}
+function stove(){cbox.textContent='';ctext('All poison removed. Now light the stove.');el2('button','','Turn on stove').onclick=ingredients}
+function ingredients(){cbox.textContent='';ctext('The pot is hot. Tap everything to put it in.');let left=8;
+for(const[n,c]of[['Alien meat','#e8a0a8'],['Soy sauce','#a07050'],['Vinegar','#f4f0d8'],['Garlic','#f4e8c0'],['Pepper','#908078'],['Bay leaves','#a0a870'],['Onion','#ffffff'],['Water','#c8e8f8']]){const b=el2('button','bowl',n);b.style.background=c;b.onclick=()=>{b.remove();if(!--left)stir()}}}
+function stir(){cbox.textContent='';const pot=el2('div','','Stir in circles');pot.id='pot';let n=0,last=null,done=false;ctext('Mix until it all dissolves.');
+pot.onpointerdown=e=>{pot.setPointerCapture(e.pointerId);last=e};pot.onpointerup=pot.onpointercancel=()=>last=null;
+pot.onpointermove=e=>{if(!last||done)return;n+=Math.hypot(e.clientX-last.clientX,e.clientY-last.clientY);last=e;const q=Math.min(100,n/25|0);pot.textContent=q+'% dissolved';pot.style.transform='rotate('+n/3+'deg)';if(q>=100){done=true;setTimeout(served,700)}}}
+function served(){$('cook').hidden=true;cooked2=true;at=[1,0,-3.4];scene([1,2.2,-3.4]);talk([['H','You would make a great husband. But I still cannot know for sure it is not harmful.'],['Y','Only one way to find out. Come to the table.']],free)}
+function eat(){dinner.visible=true;at=[0,0,-2.8];scene([0,1.5,-2]);eye=[0,2.4,.3];$('act').hidden=true;talk([['','You set two plates and two spoons, then serve the food.'],['H','You first.'],['Y','Mmm. It’s good. And I’m still alive.'],['H','...Okay. This is delicious. Do not tell the king.',[0,2,-2.6]]],()=>location.href='pluto.html#13')}
+</script></body></html>
