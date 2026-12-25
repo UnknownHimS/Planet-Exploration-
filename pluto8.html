@@ -100,7 +100,10 @@ const STORY=[
 let step=0,aim='JUDGE',raise=false,yaw=0,pitch=0,offX=0,offY=0,drag=null,done=false,t=0;
 function show(){const[who,text,target,hand]=STORY[step];if(who!=='YOU'&&who!=='SYS')aim=who;if(target)aim=target;if(hand)raise=true;offX=offY=0;
 $('who').textContent=NAMES[who][0];$('who').style.color=NAMES[who][1];$('line').textContent=who==='YOU'||who==='SYS'?text:'Translated: '+text;$('sub').hidden=false}
-$('next').onclick=()=>{if(done)return;if(++step<STORY.length)return show();done=true;$('sub').hidden=true;$('fade').style.opacity=1;setTimeout(()=>location.href='pluto9.html#9',1100)};
+$('next').onclick=()=>{if(done)return;if(++step<STORY.length)return show();done=true;$('sub').hidden=true;$('fade').style.opacity=1;setTimeout(()=>location.href='pluto9.html#9',1100);
+// backup: if the jump does not happen, show a button to tap
+setTimeout(()=>{const l=document.createElement('a');l.href='pluto9.html#9';l.textContent='Continue to part 9';
+l.style.cssText='position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:9;white-space:nowrap;color:#eef4ff;border:3px solid #8fb4e8;padding:14px 18px';document.body.append(l)},3000)};
 const el=R.domElement;el.onpointerdown=e=>{drag=e;el.setPointerCapture(e.pointerId)};el.onpointerup=el.onpointercancel=()=>drag=null;
 el.onpointermove=e=>{if(!drag)return;offX-=(e.clientX-drag.clientX)*.006;offY=Math.max(-.6,Math.min(.6,offY-(e.clientY-drag.clientY)*.004));drag=e};
 // waking up: eyes open, blink, open
