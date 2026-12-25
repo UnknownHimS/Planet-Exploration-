@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pluto: Quarantine</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#161c33;font:14px system-ui,sans-serif;touch-action:none}canvas{display:block}
+button{font:bold 14px system-ui,sans-serif;color:#fff;background:#161c33;border:0;border-radius:4px;padding:11px 22px}
+#sub{position:fixed;left:10px;right:10px;bottom:calc(14px + env(safe-area-inset-bottom));max-width:420px;margin:auto;background:#fffffff5;border:3px solid #161c33;box-shadow:5px 5px 0 #161c3355;padding:14px;text-align:center}
+#sub b{display:block;margin-bottom:6px;letter-spacing:1px}#sub p{margin:0 0 12px;font-size:16px;line-height:1.4}
+#sub.think{background:#161c33f2;color:#fff;border:2px dashed #aab8ff}#sub.think p{font-style:italic}#sub.think button{background:#fff;color:#161c33}
+#sfx{position:fixed;top:12%;left:0;right:0;text-align:center;font:italic 900 30px system-ui,sans-serif;color:#2c3a78;text-shadow:2px 2px 0 #fff,-2px -2px 0 #fff;pointer-events:none}
+#fade{position:fixed;inset:0;background:#fff;pointer-events:none;transition:opacity 1.4s}[hidden]{display:none!important}</style></head><body>
+<div id="sfx"></div><div id="sub" hidden><b id="who"></b><p id="line"></p><button id="next">Next</button></div><div id="fade"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+if(!window.THREE){$('sfx').textContent='3D library failed to load. Reload.';$('fade').style.opacity=0}
+const T=THREE,R=new T.WebGLRenderer({antialias:false});R.setPixelRatio(1);R.setSize(innerWidth,innerHeight);document.body.prepend(R.domElement);
+const S=new T.Scene(),C=new T.PerspectiveCamera(75,innerWidth/innerHeight,.1,200);S.background=new T.Color(0xc9cde2);
+onresize=()=>{C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix();R.setSize(innerWidth,innerHeight)};
+S.add(new T.HemisphereLight(0xf4f6ff,0x8a8fb0,.85));const key=new T.DirectionalLight(0xffffff,.3);key.position.set(3,8,5);S.add(key);
+const mats={},lam=c=>mats[c]||(mats[c]=new T.MeshLambertMaterial({color:c})),lit=c=>new T.MeshBasicMaterial({color:c});
+const cube=new T.BoxGeometry(1,1,1),ball=new T.SphereGeometry(1,12,10),glow=lit(0xffffff),blue=lit(0xaab8ff);
+function add(g,m,x,y,z,w=1,h=1,d=1,p=S){const o=new T.Mesh(g,m);o.position.set(x,y,z);o.scale.set(w,h,d);p.add(o);return o}
+const box=(w,h,d,x,y,z,c,p)=>add(cube,lam(c),x,y,z,w,h,d,p),orb=(w,h,d,x,y,z,c,p)=>add(ball,lam(c),x,y,z,w,h,d,p);
+const white=0xe9ebf6,shade=0xc3c7dc,skin=0xd8d6e8,hair=0xf4f4fc,gold=0xc8aa68;
+// round white room with light rings
+add(new T.CylinderGeometry(16,16,14,32,1,true),new T.MeshLambertMaterial({color:0xdde0ee,side:T.BackSide}),0,7,0);
+add(new T.CircleGeometry(16,32),lam(0xd3d6e8),0,0,0).rotation.x=-Math.PI/2;
+add(new T.CircleGeometry(16,32),lam(0xdde0ee),0,13,0).rotation.x=Math.PI/2;
+function ring(r,y,z,t){add(new T.TorusGeometry(r,t,6,48),glow,0,y,z).rotation.x=Math.PI/2}
+ring(4,11,-4,.18);ring(8,10,-2,.14);ring(15.6,7,0,.08);ring(15.6,1.2,0,.08);ring(2.8,.03,-7,.05);
+for(let i=0;i<20;i++){const a=i*.314;box(.06,13,.06,Math.sin(a)*15.8,6.5,Math.cos(a)*15.8,shade)}
+add(new T.CylinderGeometry(.18,.18,9,8),glow,0,8.5,-9);
+// white chair and your lawyer, seated (same woman as the trial)
+box(3,.5,2,0,.85,-7.2,shade);box(3,4.4,.5,0,2.6,-8.2,white);for(const s of[-1,1])box(.5,1.6,2,s*1.6,1.3,-7.2,white);
+const her=new T.Group();her.position.set(0,0,-7);S.add(her);
+add(new T.CylinderGeometry(.5,1.35,1.5,10),lam(0xf6f6ff),0,.75,.35,1,1,1,her);
+add(new T.CylinderGeometry(.36,.55,1.5,10),lam(0xf6f6ff),0,2.05,-.1,1,1,1,her);
+box(.06,.8,.05,0,2.25,.4,gold,her);
+const head=new T.Group();head.position.set(0,3.25,0);her.add(head);
+orb(.4,.48,.38,0,0,0,skin,head);orb(.47,.45,.4,0,.14,-.1,hair,head);
+box(.85,1.9,.25,0,-.85,-.3,hair,head);for(const s of[-1,1]){box(.17,1.6,.18,s*.42,-.65,.08,hair,head);
+box(.04,.7,.04,s*.28,.8,-.05,0x6a6880,head).rotation.z=-s*.45;orb(.06,.06,.06,s*.44,1.12,-.05,gold,head)}
+const eyes=[-1,1].map(s=>orb(.09,.035,.04,s*.15,.02,.36,0x3a3a68,head));
+box(.14,.035,.03,0,-.22,.36,0xa86a80,head);
+for(const s of[-1,1]){const a=box(.3,1.1,.32,s*.48,2.15,.15,0xf6f6ff,her);a.rotation.set(-.55,0,-s*.3)}
+orb(.2,.13,.16,0,1.75,.55,skin,her);
+// scanner console and screen
+const desk=new T.Group();desk.position.set(-4.2,0,-4.6);desk.rotation.y=.65;S.add(desk);
+box(2.8,1.3,1.2,0,.65,0,white,desk);box(2.4,.08,.8,0,1.34,.1,0x2a3150,desk);add(cube,blue,1.2,.7,.62,.08,1.1,.04,desk);box(.4,.5,.3,0,1.55,-.3,shade,desk);box(3.7,2.45,.2,0,2.95,-.35,white,desk);
+const cv=document.createElement('canvas');cv.width=512;cv.height=320;const g=cv.getContext('2d'),tex=new T.CanvasTexture(cv);
+add(new T.PlaneGeometry(3.5,2.2),new T.MeshBasicMaterial({map:tex}),0,2.95,-.23,1,1,1,desk);
+function scan(part){const hi=p=>part===p||part==='all'?'#ffe27a':'#8fd0ff';
+g.fillStyle='#101a3a';g.fillRect(0,0,512,320);g.lineWidth=3;g.strokeStyle='#33508a';for(const[x,y,w,h]of[[10,10,200,300],[220,10,180,170],[410,10,92,300],[220,190,180,120]])g.strokeRect(x,y,w,h);
+const line=(c,pts,w=8)=>{g.strokeStyle=c;g.lineWidth=w;g.lineCap='round';g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke()};
+const dot=(c,x,y,r)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill()};
+const b=hi('body');dot(b,110,55,22);line(b,[[110,80],[110,180]],26);line(b,[[95,90],[55,180]],12);line(b,[[125,90],[165,180]],12);line(b,[[100,180],[80,290]],16);line(b,[[120,180],[140,290]],16);
+for(const x of[96,124])dot(part==='lungs'?'#ffe27a':'#3a6ab0',x,112,13);dot(part==='heart'?'#ff6a7a':'#c04868',118,124,part==='heart'?14:8);
+const br=hi('brain');for(const[x,y,r]of[[280,80,34],[320,68,40],[352,92,30],[312,112,32],[278,108,26]]){g.strokeStyle=br;g.lineWidth=5;g.beginPath();g.arc(x,y,r,0,7);g.stroke()}
+const n=hi('dna');for(let y=25;y<295;y+=14){const k=Math.sin(y/28)*28;line(n,[[456-k,y],[456+k,y]],3);dot(n,456-k,y,6);dot(n,456+k,y,6)}
+line(part==='heart'?'#ff6a7a':'#8fd0ff',[[232,250],[270,250],[282,215],[298,290],[312,250],[345,250],[355,232],[366,250],[390,250]],4);
+g.fillStyle=part==='fail'?'#ff6a7a':'#cfe4ff';g.font='bold 18px system-ui';g.fillText(part==='fail'?'OUTSIDE: NOT SURVIVABLE':'SUBJECT: HUMAN',part==='fail'?20:30,part==='fail'?305:305);tex.needsUpdate=true}
+scan('');
+// your own body: you sit on the floor in a white gown, cables in your shoulders
+box(1.1,.9,.55,0,.75,.45,white);for(const s of[-1,1]){box(.34,.34,1.3,s*.45,.2,-.35,white);box(.2,.2,.85,s*.62,.68,0,white).rotation.x=.45;orb(.1,.07,.13,s*.62,.46,-.42,0xe0b090);
+orb(.08,.08,.08,s*.5,1.22,.3,0xaab8ff);
+for(const o of[0,.25]){const c=new T.CatmullRomCurve3([new T.Vector3(s*.5,1.22,.3),new T.Vector3(s*(1+o),.3,.1-o),new T.Vector3(s*(1.8+o),.06,-1.2-o),s<0?new T.Vector3(-3.6+o,.7,-4):new T.Vector3(9,.06,-3-o*4)]);
+add(new T.TubeGeometry(c,24,.04,5),lam(0x8a90ac),0,0,0)}}
+// camera shots, like manhwa panels: [look at x,y,z, zoom]
+const SHOT={wide:[-1,2.2,-7,78],her:[0,2.7,-7,58],face:[0,3.1,-7,32],screen:[-4.3,2.6,-4.8,68],self:[0,.2,-1,75]};
+const NAMES={SYS:['QUARANTINE','#161c33'],THINK:['YOUR THOUGHTS','#aab8ff'],YOU:['YOU','#161c33'],HER:['YOUR LAWYER','#5a3aa8']};
+// [speaker, line, shot, screen part, sound effect]
+const STORY=[
+['SYS','Day 1 of 5.','wide'],
+['THINK','White room. No corners. One seam in the wall that might be a door.','wide'],
+['THINK','Two cables. One machine. One of her.','self'],
+['HER','You\u2019re awake. Good. We have five days, and I don\u2019t plan to waste one.','her'],
+['YOU','You\u2019re my lawyer. Why are you running the tests?','her'],
+['HER','I promised the court answers. I don\u2019t let other people collect my evidence.','face'],
+['HER','Sit still. We start with the body.','screen','body','BEEP.'],
+['HER','Two arms, two legs, one head. 206 bones holding it all up. More than half of it is water.','screen','body'],
+['YOU','You could have just asked me.','her'],
+['HER','People lie. Bones don\u2019t.','face'],
+['HER','Your brain. About 2% of your weight, yet it takes around 20% of your energy. An expensive organ.','screen','brain','BEEP.'],
+['HER','And it hasn\u2019t rested since you woke up. You found the door.','her'],
+['THINK','...She knows?','face'],
+['YOU','Can you read minds?','her'],
+['HER','No. You looked at that seam three times.','face'],
+['HER','Heart. Four chambers, around 100,000 beats a day. It just sped up.','screen','heart','BA-DUMP.'],
+['YOU','That\u2019s normal for someone wired to a machine.','self'],
+['HER','Noted.','face'],
+['HER','Lungs. They need oxygen. The air outside is mostly nitrogen, and so thin it is almost nothing.','screen','lungs','HSSS.'],
+['HER','And this spiral is your DNA: the instructions for all of it. Fragile. Interesting.','screen','dna'],
+['HER','Conclusion. Your body cannot survive on this planet.','screen','fail','BZZT!'],
+['HER','Around minus 230 degrees, with almost no air pressure. Unprotected, the water in your body would start turning to vapor. You would black out in seconds.','her','fail'],
+['HER','So out there, you need a suit. The one you were wearing when we took you.','her'],
+['YOU','Then where is it? You dressed me in a bedsheet.','self'],
+['HER','Stored. This room is safe: warm, pressurized, with air you can breathe. You don\u2019t need the suit here.','her'],
+['THINK','And without it, I can\u2019t walk out.','wide'],
+['YOU','Convenient. No suit, no escape.','her'],
+['HER','Yes. That too.','face','','\u2026'],
+['YOU','...At least you\u2019re honest.','her'],
+['HER','Honesty is faster. My turn. If I clear you, what will you tell Earth?','face'],
+['YOU','The truth. People live here. And one of them argued for me.','her'],
+['HER','Careful. That almost sounded like a strategy.','face'],
+['YOU','It is one. It\u2019s also true.','her'],
+['HER','...Then prove it. Rest now. Tomorrow, we test your mind.','face','all'],
+['THINK','Four days left. She plans five moves ahead. I\u2019ll need six.','wide']];
+let step=0,shot=SHOT.wide,done=false,t=0,offX=0,offY=0,drag=null;
+function show(){const[who,text,view,part,sfx]=STORY[step];shot=SHOT[view];offX=offY=0;if(part!==undefined)scan(part);
+$('who').textContent=NAMES[who][0];$('who').style.color=NAMES[who][1];$('line').textContent=who==='HER'?'Translated: '+text:text;
+$('sub').className=who==='THINK'?'think':'';$('sub').hidden=false;$('sfx').textContent=sfx||''}
+$('next').onclick=()=>{if(done)return;if(++step<STORY.length)return show();done=true;$('sub').hidden=true;$('fade').style.opacity=1;setTimeout(()=>location.href='pluto.html#4',1500)};
+const el=R.domElement;el.onpointerdown=e=>{drag=e;el.setPointerCapture(e.pointerId)};el.onpointerup=el.onpointercancel=()=>drag=null;
+el.onpointermove=e=>{if(!drag)return;offX-=(e.clientX-drag.clientX)*.006;offY=Math.max(-.7,Math.min(.7,offY-(e.clientY-drag.clientY)*.004));drag=e};
+setTimeout(()=>$('fade').style.opacity=0,300);setTimeout(show,1700);
+let last=performance.now(),yaw=0,pitch=0;
+function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;
+const[x,y,z,fov]=shot,k=Math.min(1,dt*4),eye=2,gy=Math.atan2(-x,-z),gp=Math.atan2(y-eye,Math.hypot(x,z))-.1;
+yaw+=(gy-yaw)*k;pitch+=(gp-pitch)*k;C.fov+=(fov-C.fov)*k;C.updateProjectionMatrix();
+const blink=t%4<.15?.15:1;eyes.forEach(e=>e.scale.y=.035*blink);
+C.position.set(0,eye+Math.sin(t*1.5)*.02,.3);C.rotation.set(pitch+offY,yaw+offX,0,'YXZ');R.render(S,C)}
+requestAnimationFrame(loop);
+</script></body></html>
