@@ -102,7 +102,7 @@ let[who,text,view,walk,sfx]=line;shot=SHOT[view];if(walk)goal=walk;if(sfx)holos.
 if(text==='RESULT')text=mistakes?'You made mistakes, and you tried again instead of hiding them. Good.':'Not one mistake. That will worry the king. It also impresses me.';
 $('who').textContent=NAMES[who][0];$('who').style.color=NAMES[who][1];$('line').textContent=who==='HER'?'Translated: '+text:text;
 $('sub').className=who==='THINK'?'think':'';$('sub').hidden=false;$('sfx').textContent=sfx||''}
-function next(){if(done)return;if(++step<STORY.length)return show();done=true;$('sub').hidden=true;$('fade').style.opacity=1;setTimeout(()=>location.href='pluto.html#6',1500)}
+function next(){if(done)return;if(++step<STORY.length)return show();done=true;$('sub').hidden=true;$('fade').style.opacity=1;setTimeout(()=>location.href='pluto6.html#6',1500)}
 $('next').onclick=next;
 function panel(question,labels,pick,grid){shot=SHOT.wide;holos.visible=true;$('puz').hidden=false;$('q').textContent=question;$('msg').textContent='';
 const o=$('opts');o.textContent='';o.className=grid?'grid':'';return labels.map((l,i)=>{const b=document.createElement('button');b.textContent=l;b.onclick=()=>pick(i);o.append(b);return b})}
