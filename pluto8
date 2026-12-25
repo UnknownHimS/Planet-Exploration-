@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pluto: The Verdict</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#eef4ff;font:14px monospace;touch-action:none}canvas{display:block}
+button{font:bold 14px monospace;color:#eef4ff;background:#1a2748e6;border:3px solid #8fb4e8;border-radius:4px;padding:12px 20px}
+#sub{position:fixed;left:10px;right:10px;bottom:calc(16px + env(safe-area-inset-bottom));max-width:420px;margin:auto;background:#060a18f0;border:3px solid #8fb4e8;padding:14px;text-align:center}
+#sub b{display:block;margin-bottom:6px}#sub p{margin:0 0 12px;font-size:16px;line-height:1.4}
+.lid{position:fixed;left:0;right:0;height:51%;background:#000;pointer-events:none;transition:height 1.2s}#top{top:0}#bot{bottom:0}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity 1s}[hidden]{display:none!important}</style></head><body>
+<div id="sub" hidden><b id="who"></b><p id="line"></p><button id="next">Next</button></div>
+<div class="lid" id="top"></div><div class="lid" id="bot"></div><div id="fade"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+if(!window.THREE){$('sub').hidden=false;$('line').textContent='3D library failed to load. Check your connection and reload.'}
+const T=THREE,R=new T.WebGLRenderer({antialias:false});R.setPixelRatio(1);R.setSize(innerWidth,innerHeight);document.body.prepend(R.domElement);
+const S=new T.Scene(),C=new T.PerspectiveCamera(75,innerWidth/innerHeight,.1,400);
+S.background=new T.Color(0x0c0c1c);S.fog=new T.Fog(0x14142c,35,110);
+onresize=()=>{C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix();R.setSize(innerWidth,innerHeight)};
+S.add(new T.HemisphereLight(0xb8bcff,0x282038,.95));const key=new T.DirectionalLight(0xdfe4ff,.55);key.position.set(3,12,8);S.add(key);
+const mats={},lam=c=>mats[c]||(mats[c]=new T.MeshLambertMaterial({color:c})),lit=c=>new T.MeshBasicMaterial({color:c,fog:false});
+const cube=new T.BoxGeometry(1,1,1),ball=new T.SphereGeometry(1,10,8);
+function add(g,m,x,y,z,w,h,d,p=S){const o=new T.Mesh(g,m);o.position.set(x,y,z);o.scale.set(w,h,d);p.add(o);return o}
+const box=(w,h,d,x,y,z,c,p)=>add(cube,lam(c),x,y,z,w,h,d,p),orb=(w,h,d,x,y,z,c,p)=>add(ball,lam(c),x,y,z,w,h,d,p);
+const gold=0xb89a58,dark=0x1b1a2e,stone=0x2a2942,white=0xd8d8e6;
+// floor, stairs, judge's bench
+box(120,1,120,0,-.5,0,0x17162a);
+for(let i=0;i<10;i++){box(7,.3,1,0,.15+i*.3,-6-i,stone);box(7,.05,.1,0,.31+i*.3,-5.5-i,0x6a6a9a)}
+box(9,5.4,3,0,2.7,-18,stone);box(9.6,.35,3.4,0,5.5,-18,dark);box(3.2,3,.1,0,3.4,-16.45,gold);box(2.9,2.7,.12,0,3.4,-16.43,stone);
+for(const s of[-1,1]){for(const o of[5.2,6])add(cube,lit(0xaab4ff),s*o,3,-17,.18,3.6,.18);box(1.2,9,1.2,s*7.6,4.5,-19,dark);add(cube,lit(0x8a96ff),s*7.6,6,-18.35,.12,5,.05)}
+// banner with emblem, and the moon
+box(4.4,13,.2,0,16,-24,dark);for(const s of[-1,1])box(.2,13,.25,s*2.2,16,-24,gold);
+add(new T.TorusGeometry(1.5,.12,5,24),lit(0xc8aa68),0,15,-23.7,1,1,1);box(.25,5,.1,0,15,-23.7,gold);box(2.6,.22,.1,0,15,-23.7,gold);
+add(new T.SphereGeometry(14,24,18),new T.MeshLambertMaterial({color:0xb8bce0,emissive:0x20223c,fog:false}),17,34,-75,1,1,1);
+for(let i=0;i<22;i++){const a=i/22*6.283+.14;box(1.6,40,1.6,Math.sin(a)*38,20,Math.cos(a)*38,dark);if(Math.abs(Math.cos(a)+1)>.2)add(cube,lit(0x8a96ff),Math.sin(a)*37,19,Math.cos(a)*37,.25,4,.25)}
+// stadium seats full of aliens (instanced, so hundreds stay cheap)
+const seats=[];for(let row=0;row<6;row++){const r=17+row*2.8,n=Math.floor(r*6.283/1.5);for(let i=0;i<n;i++){const a=i/n*6.283;
+if(Math.abs(Math.atan2(Math.sin(a-Math.PI),Math.cos(a-Math.PI)))<.5)continue;seats.push({x:Math.sin(a)*r,y:1+row*1.8,z:Math.cos(a)*r,a})}}
+const d=new T.Object3D();
+function crowd(geo,color,dx,dy,dz,w,h,dp){const m=new T.InstancedMesh(geo,lam(color),seats.length);
+seats.forEach((s,i)=>{const f=s.a+Math.PI,c=Math.cos(f),n=Math.sin(f);d.position.set(s.x+c*dx+n*dz,s.y+dy,s.z-n*dx+c*dz);d.rotation.set(0,f,0);d.scale.set(w,h,dp);d.updateMatrix();m.setMatrixAt(i,d.matrix)});
+m.frustumCulled=false;S.add(m)}
+crowd(cube,0x242340,0,-.9,0,1.55,1.8,2.4);              // tier step
+crowd(cube,0x55566e,0,.4,0,.55,.8,.4);                  // body
+crowd(ball,0x9c9db6,0,1.15,0,.36,.45,.34);              // head
+for(const s of[-1,1])crowd(ball,0x08080f,s*.14,1.17,.3,.11,.16,.07); // eyes
+// an alien person facing the player
+function person(x,y,z,skin,robe,front){const g=new T.Group();g.position.set(x,y,z);g.rotation.y=Math.atan2(-x,-z);S.add(g);
+add(new T.CylinderGeometry(.35,.85,2.1,8),lam(robe),0,1.05,0,1,1,1,g);box(.4,1.5,.1,0,1.25,.55,front,g).rotation.x=-.23;box(1.25,.3,.6,0,2.1,0,robe,g);
+orb(.42,.52,.4,0,2.75,0,skin,g);for(const s of[-1,1])orb(.11,.07,.05,s*.16,2.8,.38,0x08080f,g).rotation.z=s*.4;
+const arm=new T.Group();arm.position.set(-.65,2.05,0);g.add(arm);box(.26,1,.26,0,-.45,0,robe,arm);orb(.14,.14,.14,0,-1,0,skin,arm);
+box(.26,1,.26,.65,1.6,0,robe,g);orb(.14,.14,.14,.65,1.05,0,skin,g);return{g,arm}}
+// judge on a throne
+box(2.4,4,.4,0,7.4,-19.2,dark);for(const s of[-1,1])box(.2,4.2,.5,s*1.25,7.4,-19.2,gold);
+const judge=person(0,5.4,-18,0xe4e4f0,0x222140,white);judge.g.scale.setScalar(1.15);
+// podiums, lawyer on the left, king on the right
+for(const s of[-1,1]){box(3.4,2,2.4,s*6,1,-10,dark);box(3.6,.2,2.6,s*6,2.1,-10,stone);box(.12,1.2,.05,s*6,1.1,-8.77,gold);box(.7,.1,.05,s*6,1.2,-8.77,gold)}
+const lawyer=person(-6,2.2,-10,0xc9cbe0,0x26243e,white).g;
+box(.95,1.8,.3,0,2.2,-.35,0xf2f2fa,lawyer);box(.95,.3,.85,0,3.22,-.05,0xf2f2fa,lawyer);
+for(const s of[-1,1]){box(.18,1.5,.2,s*.48,2.35,.05,0xf2f2fa,lawyer);box(.05,.7,.05,s*.22,3.6,0,0xc9cbe0,lawyer).rotation.z=-s*.35;orb(.09,.09,.09,s*.34,3.95,0,gold,lawyer)}
+box(.7,.9,.08,.35,1.6,.72,0x0c0c16,lawyer).rotation.x=-.4;
+const king=person(6,2.2,-10,0x6e6a88,0x1c1834,gold).g;king.scale.setScalar(1.2);
+box(1.7,.45,.8,0,2.15,0,0xeeeef6,king);box(2,2.3,.2,0,1.2,-.55,0x141028,king);
+for(const s of[-1,1])add(new T.ConeGeometry(.12,.7,5),lam(0x6e6a88),s*.62,2.85,0,1,1,1,king).rotation.z=-s*1.25;
+add(new T.CylinderGeometry(.34,.3,.22,8),lit(0xd8b450),0,3.28,0,1,1,1,king);
+for(let i=0;i<6;i++){const a=i*1.047;add(new T.ConeGeometry(.08,.35,4),lit(0xd8b450),Math.sin(a)*.29,3.52,Math.cos(a)*.29,1,1,1,king)}
+// where the camera looks for each speaker
+const LOOK={JUDGE:[0,7.6,-18],LAWYER:[-6,4.6,-10],KING:[6,5.2,-10]};
+const NAMES={SYS:['','#eef4ff'],YOU:['YOU','#eef4ff'],JUDGE:['JUDGE','#8fb4ff'],LAWYER:['YOUR LAWYER','#8dffd0'],KING:['KING','#ffd060']};
+// [speaker, line, camera target, judge raises hand]
+const STORY=[
+['SYS','Five days have passed. The court is in session.','JUDGE'],
+['JUDGE','Lawyer. You asked for five days. What did they show?'],
+['LAWYER','His body cannot survive outside without his suit. We hold the suit. Alone, he cannot escape.'],
+['LAWYER','His mind is sharp. Sharp enough to deceive us, if he chooses.'],
+['KING','Ha! Even his own lawyer admits it!'],
+['LAWYER','I do. I will not win this by hiding things from the court.'],
+['LAWYER','We tested him for five days. He has harmed no one.'],
+['KING','Five days! A patient enemy can behave for five years.'],
+['JUDGE','The king is right. Five days cannot prove a lifetime. Human, how do you answer?'],
+['YOU','You can\u2019t prove I\u2019ll never betray you. I can\u2019t either. So don\u2019t rely on my promise.','JUDGE'],
+['YOU','Watch me. Check every message. Take back your trust the day I break it.','KING'],
+['KING','And when your people come looking for you?'],
+['YOU','Silence is what brings them. Let me tell them I\u2019m alive, in words you approve.'],
+['KING','...And who pays if this creature lies?'],
+['LAWYER','I do. My name, my office, and my life.'],
+['JUDGE','You understand there is no taking that back?'],
+['LAWYER','I understood it before I walked in.'],
+['JUDGE','Then hear the verdict.','JUDGE',true],
+['JUDGE','No execution. A law that punishes what has not happened protects no one.'],
+['JUDGE','But no freedom yet. You will live here under watch for one of your years.'],
+['JUDGE','Your suit stays with the court. One message home, read before it is sent. No map, no samples leave this world.'],
+['JUDGE','Your lawyer is your guarantor. And the king may call this court again, if he brings evidence.'],
+['KING','Evidence. Very well. I will be looking for it.'],
+['YOU','One year...','JUDGE'],
+['LAWYER','You wanted to live.'],
+['YOU','I also wanted to go home.'],
+['LAWYER','Then give them no reason to keep you.'],
+['SYS','That night, an unknown signal reaches Pluto. It is calling his name.','JUDGE']];
+let step=0,aim='JUDGE',raise=false,yaw=0,pitch=0,offX=0,offY=0,drag=null,done=false,t=0;
+function show(){const[who,text,target,hand]=STORY[step];if(who!=='YOU'&&who!=='SYS')aim=who;if(target)aim=target;if(hand)raise=true;offX=offY=0;
+$('who').textContent=NAMES[who][0];$('who').style.color=NAMES[who][1];$('line').textContent=who==='YOU'||who==='SYS'?text:'Translated: '+text;$('sub').hidden=false}
+$('next').onclick=()=>{if(done)return;if(++step<STORY.length)return show();done=true;$('sub').hidden=true;$('fade').style.opacity=1;setTimeout(()=>location.href='pluto.html#9',1100)};
+const el=R.domElement;el.onpointerdown=e=>{drag=e;el.setPointerCapture(e.pointerId)};el.onpointerup=el.onpointercancel=()=>drag=null;
+el.onpointermove=e=>{if(!drag)return;offX-=(e.clientX-drag.clientX)*.006;offY=Math.max(-.6,Math.min(.6,offY-(e.clientY-drag.clientY)*.004));drag=e};
+// waking up: eyes open, blink, open
+const lids=h=>{$('top').style.height=$('bot').style.height=h};
+setTimeout(()=>lids('22%'),600);setTimeout(()=>lids('45%'),1900);setTimeout(()=>lids('0'),2700);setTimeout(show,3900);
+let last=performance.now();
+function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;
+const[x,y,z]=LOOK[aim],goalY=Math.atan2(-x,-z),goalP=Math.atan2(y-2.1,Math.hypot(x,z))-.12,k=Math.min(1,dt*3);
+yaw+=(goalY-yaw)*k;pitch+=(goalP-pitch)*k;
+judge.arm.rotation.z+=((raise?-2.7:0)-judge.arm.rotation.z)*k;
+C.position.set(0,2.1+Math.sin(t*1.6)*.03,0);C.rotation.set(pitch+offY,yaw+offX,0,'YXZ');R.render(S,C)}
+requestAnimationFrame(loop);
+</script></body></html>
