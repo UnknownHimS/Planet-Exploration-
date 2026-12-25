@@ -75,7 +75,10 @@ const STORY=[
 ['H','Ambitious. I like it.','her']];
 let step=0,shot='wide',fled=false,t=0,flee=0;const look=new T.Vector3(0,2,-13);
 function show(){const[w,line,s,fx,shout,ev]=STORY[step];shot=s;if(ev)fled=true;$('who').textContent=N[w];$('line').textContent=w==='Y'||w==='S'?line:'Translated: '+line;$('sub').hidden=false}
-$('next').onclick=()=>{if(++step<STORY.length)return show();location.href='pluto12.html'};
+let done=false;
+// same way part 9 moves on: jump by itself, with a button if it doesn't
+$('next').onclick=()=>{if(done)return;if(++step<STORY.length)return show();done=true;$('sub').hidden=true;setTimeout(()=>{location.href='pluto12.html#12';setTimeout(()=>{const l=document.createElement('a');l.href='pluto12.html#12';l.textContent='Continue to part 12';
+l.style.cssText='position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:9;white-space:nowrap;background:#161c33;color:#fff;border:3px solid #8fb4e8;padding:14px 18px';document.body.append(l)},2000)},1100)};
 setTimeout(show,2200);
 let last=performance.now();
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;const k=Math.min(1,dt*4),[p,fov]=SHOT[shot];
