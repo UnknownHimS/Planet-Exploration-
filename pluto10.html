@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pluto: Break Out</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#eef4ff;font:14px monospace;touch-action:none;user-select:none;-webkit-user-select:none}canvas{display:block}
+button{font:bold 14px monospace;color:#eef4ff;background:#1a2748e6;border:3px solid #8fb4e8;border-radius:4px;padding:12px 20px;touch-action:none}
+#sub{position:fixed;left:10px;right:10px;bottom:calc(16px + env(safe-area-inset-bottom));max-width:420px;margin:auto;background:#060a18f0;border:3px solid #8fb4e8;padding:14px;text-align:center}
+#sub b{display:block;margin-bottom:6px;color:#8dffd0}#sub p{margin:0 0 12px;font-size:16px;line-height:1.4}
+#hud{position:fixed;top:calc(8px + env(safe-area-inset-top));left:8px;right:8px;background:#060a18d0;border:3px solid #8fb4e8;padding:8px;text-align:center;pointer-events:none}
+#fire{position:fixed;right:16px;bottom:calc(30px + env(safe-area-inset-bottom));width:96px;height:96px;border-radius:50%;background:#7a1a22e6}
+#cross{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);font:24px monospace;color:#c01020;pointer-events:none}
+#sfx{position:fixed;top:16%;left:0;right:0;text-align:center;font:900 italic 30px system-ui;color:#ff6a6a;text-shadow:2px 2px 0 #000;pointer-events:none}
+#hurt{position:fixed;inset:0;background:#f00;opacity:0;pointer-events:none}[hidden]{display:none!important}</style></head><body>
+<div id="hurt"></div><div id="sfx"></div><div id="hud" hidden></div><div id="cross">+</div><button id="fire" hidden>FIRE</button>
+<div id="sub"><b id="who">YOUR LAWYER</b><p id="line">Translated: Take this gun. Get to the security control room. Stay behind me.</p><button id="next">Go</button></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+if(!window.THREE)$('line').textContent='3D library failed to load. Check your connection and reload.';
+const T=THREE,R=new T.WebGLRenderer({antialias:false});R.setPixelRatio(1);R.setSize(innerWidth,innerHeight);document.body.prepend(R.domElement);
+const S=new T.Scene(),C=new T.PerspectiveCamera(75,innerWidth/innerHeight,.1,200);S.add(C);
+S.background=new T.Color(0xdfe6ea);S.fog=new T.Fog(0xdfe6ea,18,60);
+onresize=()=>{C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix();R.setSize(innerWidth,innerHeight)};
+S.add(new T.HemisphereLight(0xffffff,0x9098a0,.95));
+const mats={},lam=c=>mats[c]||(mats[c]=new T.MeshLambertMaterial({color:c})),cube=new T.BoxGeometry(1,1,1),ball=new T.SphereGeometry(1,10,8);
+function add(g,m,x,y,z,w=1,h=1,d=1,p=S){const o=new T.Mesh(g,m);o.position.set(x,y,z);o.scale.set(w,h,d);p.add(o);return o}
+const box=(w,h,d,x,y,z,c,p)=>add(cube,lam(c),x,y,z,w,h,d,p);
+function tiles(base,line,n,rx,ry){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.fillStyle=base;g.fillRect(0,0,128,128);g.strokeStyle=line;g.lineWidth=3;
+for(let i=0;i<=n;i++){const p=i*128/n;g.strokeRect(p,-4,0,136);g.strokeRect(-4,p,136,0)}const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry);return new T.MeshLambertMaterial({map:t})}
+// maze: # wall, P you, G guard, C security control
+const MAP=['#############','#..G..C..G..#','#.###.#.###.#','#.#G..#..G#.#','#.#.#####.#.#','#.G.#G..#.G.#','###.#.#.#.###','#G..G.#.G..G#','#.###.#.###.#','#.#.....G.#.#','#.#.##.##.#.#','#.....P.....#','#############'];
+const W=4,wall=(i,j)=>!MAP[j]||MAP[j][i]!=='.'&&MAP[j][i]!=='P'&&MAP[j][i]!=='G'&&MAP[j][i]!=='C';
+const free=(x,z,r=.5)=>[[-r,-r],[r,-r],[-r,r],[r,r]].every(([a,b])=>!wall(Math.round((x+a)/W),Math.round((z+b)/W)));
+const wallM=tiles('#f7f9fa','#b9c4cb',4,1,1),floorM=tiles('#e6ecee','#8d9aa2',2,13,13),ceilM=tiles('#ffffff','#d0d8dc',2,13,13);
+for(const[y,m,r]of[[0,floorM,-1],[4.5,ceilM,1]]){const p=add(new T.PlaneGeometry(52,52),m,24,y,24);p.rotation.x=r*Math.PI/2}
+const P={x:0,z:0,hp:100},guards=[],goal={};
+// guard, same as pluto9
+function makeGuard(x,z){const g=new T.Group();g.position.set(x,0,z);S.add(g);
+for(const s of[-1,1]){box(.32,.9,.36,s*.22,.45,0,0x1c2a22,g);box(.18,.08,.06,s*.18,2.22,.36,0x000000,g);box(.08,.35,.08,s*.25,2.72,0,0x4fd04a,g);box(.14,.14,.14,s*.25,2.93,0,0x4fd04a,g);box(.2,.2,.7,s*.4,1.55,.35,0x4fd04a,g)}
+box(.85,.95,.5,0,1.38,0,0x2e4a34,g);box(.8,.7,.7,0,2.2,0,0x4fd04a,g);box(.22,.24,1.1,0,1.55,.95,0x222833,g);
+return{g,hp:2,chase:false,cool:1.5,dir:0,lost:0}}
+MAP.forEach((row,j)=>[...row].forEach((c,i)=>{const x=i*W,z=j*W;
+if(c==='#')add(cube,wallM,x,2.25,z,W,4.5,W);
+if(c==='P'){P.x=x;P.z=z}if(c==='G')guards.push(makeGuard(x,z));
+if(c==='C'){goal.x=x;goal.z=z;box(2.6,1,.9,x,.5,z-1,0x2a3550);for(const s of[-.8,0,.8])add(cube,new T.MeshBasicMaterial({color:0x40c8ff}),x+s,1.6,z-1.3,.7,.55,.1);box(3,.05,3,x,.03,z,0x40c8ff)}}));
+// your lawyer, same as pluto9, now with a gun
+const her=new T.Group();her.position.set(P.x-.7,0,P.z-2);S.add(her);
+add(new T.CylinderGeometry(.3,.75,1.7,10),lam(0xd8d8f0),0,.85,0,1,1,1,her);add(new T.CylinderGeometry(.3,.26,.75,10),lam(0xd8d8f0),0,2.05,0,1,1,1,her);
+const head=new T.Group();head.position.set(0,2.75,0);her.add(head);
+add(ball,lam(0xd8d6e8),0,0,0,.33,.4,.32,head);add(ball,lam(0xc4c4dc),0,.12,-.09,.39,.37,.34,head);box(.7,1.5,.2,0,-.68,-.26,0xc4c4dc,head);
+for(const s of[-1,1]){box(.14,1.3,.15,s*.35,-.52,.06,0xc4c4dc,head);box(.035,.55,.035,s*.23,.65,-.05,0x6a6880,head).rotation.z=-s*.45;add(ball,lam(0xc8aa68),s*.36,.9,-.05,.05,.05,.05,head);
+add(ball,lam(0x3a3a68),s*.12,.02,.3,.075,.03,.035,head);box(.19,.95,.21,s*.42,1.9,0,0xd8d8f0,her).rotation.z=s*.12}
+box(.16,.2,.9,.45,1.6,.5,0x222833,her);let herCool=1;
+const gun=new T.Group();C.add(gun);box(.12,.14,.6,.25,-.25,-.7,0x222833,gun);box(.1,.22,.12,.25,-.4,-.5,0x222833,gun);
+// sight and movement
+function sees(a,b){const n=Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/.5);for(let k=1;k<n;k++)if(wall(Math.round((a.x+(b.x-a.x)*k/n)/W),Math.round((a.z+(b.z-a.z)*k/n)/W)))return false;return true}
+function move(o,dx,dz){if(free(o.x+dx,o.z))o.x+=dx;if(free(o.x,o.z+dz))o.z+=dz}
+function path(from,to){const key=(i,j)=>i+','+j,s=[Math.round(from.x/W),Math.round(from.z/W)],e=[Math.round(to.x/W),Math.round(to.z/W)],seen={[key(...e)]:1},q=[e];
+while(q.length){const[i,j]=q.shift();for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const u=i+a,v=j+b;if(u===s[0]&&v===s[1])return{x:i*W,z:j*W};if(!seen[key(u,v)]&&!wall(u,v)){seen[key(u,v)]=1;q.push([u,v])}}}return to}
+function tracer(a,b,color){const l=new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(a.x,1.5,a.z),new T.Vector3(b.x,1.5,b.z)]),new T.LineBasicMaterial({color}));S.add(l);setTimeout(()=>{S.remove(l);l.geometry.dispose()},90)}
+let sfxT;const say=(s,ms=600)=>{$('sfx').textContent=s;clearTimeout(sfxT);sfxT=setTimeout(()=>$('sfx').textContent='',ms)};
+let ac;function beep(f){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.08,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.15);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.16)}catch(e){}}
+function hit(e){if(--e.hp<=0){e.g.rotation.x=-Math.PI/2;e.g.position.y=.3}else e.chase=true}
+let ammo=2,reload=0,playing=false,over=false,yaw=0,pitch=0;
+function hud(){$('hud').textContent=`HP ${Math.max(0,P.hp)}  |  AMMO ${reload>0?'reloading…':ammo+'/2'}  |  Find the blue screens`}
+function shoot(){if(!playing||reload>0)return;beep(180);say('BANG!',250);
+const fx=-Math.sin(yaw),fz=-Math.cos(yaw);let best=null,bd=40;
+for(const e of guards){const p=e.g.position,dx=p.x-P.x,dz=p.z-P.z,d=Math.hypot(dx,dz);if(e.hp>0&&d<bd&&(dx*fx+dz*fz)/d>.97-.6/(d+4)&&sees(P,p)){best=e;bd=d}}
+if(best){tracer({x:P.x+fx,z:P.z+fz},best.g.position,0xffaa00);hit(best)}
+if(--ammo===0){reload=1.5;setTimeout(()=>say('RELOADING…',1200),250)}hud()}
+function end(won){playing=false;over=true;$('fire').hidden=$('hud').hidden=true;$('sub').hidden=false;$('sfx').textContent='';
+$('who').textContent=won?'YOUR LAWYER':'';$('line').textContent=won?'Translated: The security control room. We made it. Lock the door!':'The guards got you.';$('next').textContent=won?'Next':'Try again';
+$('next').onclick=()=>won?location.href='pluto11.html':location.reload()}
+$('next').onclick=()=>{$('sub').hidden=true;$('hud').hidden=$('fire').hidden=false;playing=true;beep(600);hud()};
+$('fire').onpointerdown=shoot;
+// left half drag = walk, right half drag = look. Keys: WASD, arrows, space
+const touches={},keys={},el=R.domElement;
+el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);touches[e.pointerId]={walk:e.clientX<innerWidth/2,x:e.clientX,y:e.clientY,dx:0,dy:0}};
+el.onpointermove=e=>{const t=touches[e.pointerId];if(!t)return;if(t.walk){t.dx=e.clientX-t.x;t.dy=e.clientY-t.y}else{yaw-=(e.clientX-t.x)*.008;pitch=Math.max(-.5,Math.min(.5,pitch-(e.clientY-t.y)*.004));t.x=e.clientX;t.y=e.clientY}};
+el.onpointerup=el.onpointercancel=e=>delete touches[e.pointerId];
+onkeydown=e=>{keys[e.code]=1;if(e.code==='Space'&&!e.repeat){e.preventDefault();shoot()}};onkeyup=e=>keys[e.code]=0;
+function update(dt){
+if(reload>0&&(reload-=dt)<=0){ammo=2;hud()}
+yaw+=((keys.ArrowLeft||0)-(keys.ArrowRight||0))*2.2*dt;
+let f=(keys.KeyW||keys.ArrowUp||0)-(keys.KeyS||keys.ArrowDown||0),s=(keys.KeyD||0)-(keys.KeyA||0);
+for(const t of Object.values(touches))if(t.walk){f-=Math.max(-1,Math.min(1,t.dy/50));s+=Math.max(-1,Math.min(1,t.dx/50))}
+const fx=-Math.sin(yaw),fz=-Math.cos(yaw),len=Math.max(1,Math.hypot(f,s));move(P,(fx*f-fz*s)/len*5.5*dt,(fz*f+fx*s)/len*5.5*dt);
+// she stays in front of you and fires
+const h=her.position;let d=2.6;while(d>0&&!(free(P.x+fx*d,P.z+fz*d)&&sees(P,{x:P.x+fx*d,z:P.z+fz*d})))d-=.4;
+const tx=P.x+fx*d+fz*.7,tz=P.z+fz*d-fx*.7;const k=Math.min(1,dt*6);move(h,(tx-h.x)*k,(tz-h.z)*k);if(!sees(P,h))h.set(P.x,0,P.z);
+const foe=guards.filter(e=>e.hp>0&&Math.hypot(e.g.position.x-h.x,e.g.position.z-h.z)<14&&sees(h,e.g.position))[0];
+her.rotation.y=foe?Math.atan2(foe.g.position.x-h.x,foe.g.position.z-h.z):Math.atan2(fx,fz);
+herCool-=dt;if(foe&&herCool<=0){herCool=1.6;tracer(h,foe.g.position,0x00aa88);beep(320);hit(foe)}
+for(const e of guards){if(e.hp<=0)continue;const p=e.g.position,dx=P.x-p.x,dz=P.z-p.z,dist=Math.hypot(dx,dz),clear=sees(p,P);
+const eyes=clear&&dist<18&&(dx*Math.sin(e.g.rotation.y)+dz*Math.cos(e.g.rotation.y))/dist>.55;
+if(eyes||dist<5){if(!e.chase){say('HEY!');beep(500)}e.chase=true;e.lost=0}else if(e.chase&&(e.lost+=dt)>6)e.chase=false;
+if(e.chase){const to=clear?P:path(p,P),mx=to.x-p.x,mz=to.z-p.z,m=Math.hypot(mx,mz)||1;if(!(clear&&dist<4))move(p,mx/m*3*dt,mz/m*3*dt);
+e.g.rotation.y=clear?Math.atan2(dx,dz):Math.atan2(mx,mz);
+e.cool-=dt;if(clear&&dist<16&&e.cool<=0){e.cool=1.4;tracer(p,P,0xff2020);beep(110);if(Math.random()<.65){P.hp-=5;$('hurt').style.opacity=.35;setTimeout(()=>$('hurt').style.opacity=0,120);hud()}}}
+else{e.cool=1;const a=e.g.rotation.y,ox=p.x,oz=p.z;move(p,Math.sin(a)*1.5*dt,Math.cos(a)*1.5*dt);if(Math.hypot(p.x-ox,p.z-oz)<dt)e.g.rotation.y=Math.floor(Math.random()*4)*Math.PI/2}}
+if(P.hp<=0)end(false);else if(Math.hypot(P.x-goal.x,P.z-goal.z)<2)end(true)}
+let last=performance.now();
+function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;if(playing)update(dt);
+gun.rotation.x=reload>0?-.8:0;C.position.set(P.x,2.3,P.z);C.rotation.set(pitch,yaw,0,'YXZ');R.render(S,C)}
+requestAnimationFrame(loop);
+</script></body></html>
