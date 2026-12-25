@@ -69,7 +69,10 @@ if(best){tracer({x:P.x+fx,z:P.z+fz},best.g.position,0xffaa00);hit(best)}
 if(--ammo===0){reload=1.5;setTimeout(()=>say('RELOADING…',1200),250)}hud()}
 function end(won){playing=false;over=true;$('fire').hidden=$('hud').hidden=true;$('sub').hidden=false;$('sfx').textContent='';
 $('who').textContent=won?'YOUR LAWYER':'';$('line').textContent=won?'Translated: The security control room. We made it. Lock the door!':'The guards got you.';$('next').textContent=won?'Next':'Try again';
-$('next').onclick=()=>won?location.href='pluto11.html':location.reload()}
+if(!won){$('next').onclick=()=>location.reload();return}
+// same way part 9 moves on: jump by itself, with a button if it doesn't
+$('next').hidden=true;setTimeout(()=>{location.href='pluto11.html#11';setTimeout(()=>{const l=document.createElement('a');l.href='pluto11.html#11';l.textContent='Continue to part 11';
+l.style.cssText='position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:9;white-space:nowrap;background:#161c33;color:#fff;border:3px solid #8fb4e8;padding:14px 18px';document.body.append(l)},2000)},2500)}
 $('next').onclick=()=>{$('sub').hidden=true;$('hud').hidden=$('fire').hidden=false;playing=true;beep(600);hud()};
 $('fire').onpointerdown=shoot;
 // left half drag = walk, right half drag = look. Keys: WASD, arrows, space
