@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pluto: One Ship</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#eef4ff;font:14px monospace;touch-action:none;user-select:none;-webkit-user-select:none}canvas{display:block}
+button{font:bold 14px monospace;color:#eef4ff;background:#1a2748e6;border:3px solid #8fb4e8;border-radius:4px;padding:10px 16px;margin:3px}
+#sub{position:fixed;left:10px;right:10px;bottom:calc(14px + env(safe-area-inset-bottom));max-width:420px;margin:auto;background:#fff;color:#111;border:4px solid #111;border-radius:22px;padding:12px;text-align:center;box-shadow:5px 5px 0 #0008}
+#sub b{display:block;margin-bottom:5px}#sub p{margin:0 0 8px;font-size:16px;line-height:1.4}
+#hud{position:fixed;top:calc(8px + env(safe-area-inset-top));left:8px;right:8px;text-align:center;background:#060a18d0;border:3px solid #8fb4e8;padding:8px;pointer-events:none}
+#sfx{position:fixed;top:15%;left:0;right:0;text-align:center;font:900 italic 40px system-ui;color:#ff5a8a;-webkit-text-stroke:1px #fff;text-shadow:3px 3px 0 #000;pointer-events:none}
+#cut{position:fixed;left:-4%;width:108%;top:22%;border-top:5px solid #111;border-bottom:5px solid #111;transform:rotate(-3deg);pointer-events:none}
+#tint,#fade{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .5s}#tint{background:radial-gradient(circle,#ff9ac000 25%,#ff6aa0 100%)}#fade{background:#000}
+#stick{position:fixed;left:18px;bottom:calc(28px + env(safe-area-inset-bottom));width:120px;height:120px;border-radius:50%;border:3px solid #8fb4e8;background:#060a1880;touch-action:none}
+#helmet{position:fixed;inset:0;pointer-events:none;border:10px solid #c8d4e8;border-radius:34px;box-shadow:inset 0 0 50px 14px #02040cb0,inset 0 0 0 3px #5a6a90}
+#helmet span{position:absolute;top:calc(62px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);white-space:nowrap;font-size:11px;color:#8dffd0;background:#060a18c0;padding:3px 8px;border-radius:8px}
+#knob{position:absolute;left:34px;top:34px;width:52px;height:52px;border-radius:50%;background:#8fb4e8;pointer-events:none}
+#act{position:fixed;right:14px;bottom:calc(60px + env(safe-area-inset-bottom))}[hidden]{display:none!important}</style></head><body>
+<div id="tint" style="background:radial-gradient(circle,transparent 30%,#ff1030 100%)"></div><div id="helmet" hidden><span>SUIT SEALED · AIR 98%</span></div><canvas id="cut" width="420" height="130" hidden></canvas><div id="sfx"></div><div id="hud" hidden></div>
+<div id="sub" hidden><b id="who"></b><p id="line"></p><div id="btns"></div></div>
+<div id="stick" hidden><div id="knob"></div></div><div id="fade"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+// if anything breaks, say so on screen instead of just going dark
+onerror=(m,src,line)=>{const e=$('hud');e.hidden=false;e.textContent='ERROR line '+line+': '+m;$('fade').style.opacity=0};
+if(!window.THREE){$('sub').hidden=false;$('line').textContent='3D library failed to load. Check your connection and reload.'}
+const T=THREE,R=new T.WebGLRenderer({antialias:false});R.setPixelRatio(1);R.setSize(innerWidth,innerHeight);document.body.prepend(R.domElement);
+const S=new T.Scene(),C=new T.PerspectiveCamera(75,innerWidth/innerHeight,.05,250);S.add(C);
+S.background=new T.Color(0x08080c);
+onresize=()=>{C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix();R.setSize(innerWidth,innerHeight)};
+S.add(new T.HemisphereLight(0xfff4e4,0x50404a,.95));
+const mats={},lam=c=>mats[c]||(mats[c]=new T.MeshLambertMaterial({color:c})),lit=c=>new T.MeshBasicMaterial({color:c});
+const cube=new T.BoxGeometry(1,1,1),ball=new T.SphereGeometry(1,10,8),rod=new T.CylinderGeometry(1,1,1,10);
+function add(g,m,x,y,z,w=1,h=1,d=1,p=S){const o=new T.Mesh(g,m);o.position.set(x,y,z);o.scale.set(w,h,d);p.add(o);return o}
+const group=(x,y,z,p=S)=>{const g=new T.Group();g.position.set(x,y,z);p.add(g);return g};
+const city=group(0,0,0);
+const box=(w,h,d,x,y,z,c,p=city)=>add(cube,lam(c),x,y,z,w,h,d,p),orb=(w,h,d,x,y,z,c,p=city)=>add(ball,lam(c),x,y,z,w,h,d,p),cyl=(r,h,x,y,z,c,p=city)=>add(rod,lam(c),x,y,z,r,h,r,p);
+function plant(x,z,p=city){cyl(.28,.5,x,.25,z,0xc8c0b8,p);orb(.5,.55,.5,x,.95,z,0x3a7a34,p)}
+function woman(hair,dress,x,z,ry,p=city){const g=group(x,0,z,p);g.rotation.y=ry;
+add(new T.CylinderGeometry(.3,.75,1.7,10),lam(dress),0,.85,0,1,1,1,g);add(new T.CylinderGeometry(.3,.26,.75,10),lam(dress),0,2.05,0,1,1,1,g);
+const head=group(0,2.75,0,g);orb(.33,.4,.32,0,0,0,0xd8d6e8,head);orb(.39,.37,.34,0,.12,-.09,hair,head);box(.7,1.5,.2,0,-.68,-.26,hair,head);
+const arms=[];for(const s of[-1,1]){box(.14,1.3,.15,s*.35,-.52,.06,hair,head);box(.035,.55,.035,s*.23,.65,-.05,0x6a6880,head).rotation.z=-s*.45;orb(.05,.05,.05,s*.36,.9,-.05,0xc8aa68,head);
+orb(.075,.03,.035,s*.12,.02,.3,0x3a3a68,head);const a=box(.19,.95,.21,s*.42,1.9,0,dress,g);a.rotation.z=s*.12;arms.push(a)}
+box(.14,.04,.04,0,-.17,.31,0xb05070,head);g.head=head;g.arms=arms;return g}
+// ---------- outside: Pluto, like the picture ----------
+const dim=new T.DirectionalLight(0xffc890,.75);dim.position.set(-6,3,-10);city.add(dim);
+const clamp01=v=>Math.max(0,Math.min(1,v)),smooth=(a,b,v)=>{const q=clamp01((v-a)/(b-a));return q*q*(3-2*q)};
+const noise=(x,z)=>Math.sin(x*.31+z*.17)*Math.cos(z*.23-x*.11)+.5*Math.sin(x*.9-z*.7);
+function height(x,z){const out=Math.max(smooth(46,62,Math.abs(x)),smooth(70,90,-z),smooth(52,66,z));let h=out*(noise(x,z)*1.6+1);
+const cx=(x+52)/16,cz=(z+45)/34;h+=24*Math.exp(-(cx*cx*cx*cx+cz*cz))*(1+noise(x*2.3,z*2.3)*.2);// cliff on the left
+h+=26*smooth(65,140,-z)*smooth(-20,35,x);return h}// rising ground for the heart
+{const g=new T.PlaneGeometry(320,320,110,110);g.rotateX(-Math.PI/2);const m=g.toNonIndexed(),a=m.attributes.position,col=[],c=new T.Color();
+const ice=new T.Color(0xb9bccb),rust=new T.Color(0x6a2a22),cream=new T.Color(0xe8d2b4),dark=new T.Color(0x565266);
+for(let i=0;i<a.count;i+=3){const x=(a.getX(i)+a.getX(i+1)+a.getX(i+2))/3,z=(a.getZ(i)+a.getZ(i+1)+a.getZ(i+2))/3;
+for(let k=i;k<i+3;k++)a.setY(k,height(a.getX(k),a.getZ(k))-.02);
+c.copy(ice);if(noise(x*.6+9,z*.6)>.75)c.lerp(rust,.7);else if(noise(x*.35,z*.35+4)<-.6)c.lerp(dark,.6);
+const u=(x-48)/24,v=(-z-108)/24,heart=Math.pow(u*u+v*v-1,3)-u*u*v*v*v;if(heart<0)c.copy(cream);else if(heart<.4)c.lerp(rust,.7);
+c.multiplyScalar(.9+Math.random()*.14);for(let k=0;k<3;k++)col.push(c.r,c.g,c.b)}
+m.setAttribute('color',new T.Float32BufferAttribute(col,3));m.computeVertexNormals();add(m,new T.MeshLambertMaterial({vertexColors:true}),0,0,0,1,1,1,city)}
+// frosted rocks
+{const g=new T.DodecahedronGeometry(1,0),dummy=new T.Object3D();
+for(const[color,n,small]of[[0x8a8694,130,0],[0x6a3a34,70,0],[0xc8c8d8,90,1]]){const mesh=new T.InstancedMesh(g,lam(color),n);
+for(let i=0;i<n;i++){let x,z,sz;if(small){x=(Math.random()-.5)*36;z=(Math.random()-.5)*44;if(Math.abs(x)<3)x+=x<0?-3:3;sz=.08+Math.random()*.16}
+else{do{x=(Math.random()-.5)*200;z=60-Math.random()*180}while(Math.abs(x)<44&&z>-74&&z<52);sz=.5+Math.random()*Math.random()*4}
+dummy.position.set(x,height(x,z),z);dummy.scale.set(sz,sz*(.5+Math.random()*.6),sz*(.7+Math.random()*.6));dummy.rotation.set(Math.random(),Math.random()*6,Math.random());dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix)}
+mesh.frustumCulled=false;city.add(mesh)}}
+// black sky, stars, low warm sun
+{const a=[];for(let i=0;i<800;i++){const u=Math.random()*6.283,v=Math.random()*.95+.04,r=220;a.push(Math.cos(u)*Math.sqrt(1-v*v)*r,v*r,Math.sin(u)*Math.sqrt(1-v*v)*r)}
+const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(a,3));city.add(new T.Points(g,new T.PointsMaterial({color:0xdde4ff,size:1.5,sizeAttenuation:false})));
+const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),q=x.createRadialGradient(64,64,0,64,64,64);q.addColorStop(0,'#fff');q.addColorStop(.1,'#fff0c8');q.addColorStop(.25,'rgba(255,180,110,.5)');q.addColorStop(1,'rgba(255,150,90,0)');x.fillStyle=q;x.fillRect(0,0,128,128);
+const sun=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthWrite:false,transparent:true}));sun.position.set(-48,55,-190);sun.scale.set(64,64,1);city.add(sun)}
+// paved streets with glowing edges
+const slab=(w,d,x,z,c,y)=>box(w,.1,d,x,y,z,c,city);
+slab(5,46,0,-2,0x6e6a7c,.02);slab(28,4,0,-6,0x6e6a7c,.03);for(const x of[-2.6,2.6]){add(cube,lit(0x60d0ff),x,.09,-2,.1,.04,46,city);for(let z=-20;z<=18;z+=6){box(.12,2.6,.12,x*1.15,1.3,z,0x3a3a50,city);add(ball,lit(0xffe0a0),x*1.15,2.7,z,.18,.18,.18,city)}}
+function sign(text,x,y,z,ry,color,w=4){const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');g.fillStyle='#10122a';g.fillRect(0,0,256,64);g.strokeStyle=color;g.lineWidth=6;g.strokeRect(3,3,250,58);g.fillStyle='#fff';g.font='bold 30px monospace';g.textAlign='center';g.textBaseline='middle';g.fillText(text,128,34);
+const o=add(new T.PlaneGeometry(w,w/4),new T.MeshBasicMaterial({map:new T.CanvasTexture(c),side:2}),x,y,z,1,1,1,city);o.rotation.y=ry}
+// dome houses with doors and lit windows
+function house(x,z,c){const s=x<0?1:-1;cyl(2.1,2.4,x,1.2,z,c,city);add(ball,lam(0x8a8cb0),x,2.4,z,2.1,1.5,2.1,city);box(.3,1.5,.9,x+s*2,.75,z,0x3a2430,city);
+for(const k of[-1.2,1.2]){box(.2,.8,.8,x+s*1.75,1.5,z+k,0x3a3a50,city);add(cube,lit(0xffd880),x+s*1.86,1.5,z+k,.05,.6,.6,city)}cyl(.05,1.2,x,4.3,z,0x3a3a50,city);add(ball,lit(0xff6060),x,4.95,z,.12,.12,.12,city)}
+for(let i=0;i<7;i++){house(-17.5,-22+i*7,i%2?0xd8d4e4:0xc4ccdc);house(17.5,-22+i*7,i%2?0xc4ccdc:0xe4d8d0)}
+// food shop and clothes shop
+function shopHouse(x,z,c,name,color){const s=x<0?1:-1;box(4,3.6,5,x,1.8,z,c,city);box(4.4,.3,5.4,x,3.75,z,0x3a3a50,city);
+add(cube,lit(0xfff0c8),x+s*2.01,1.4,z,.05,1.8,3.6,city);box(.9,.15,4.4,x+s*2.4,2.6,z,color,city);box(.7,.9,3.6,x+s*2.35,.45,z,0x8a5a30,city);sign(name,x+s*2.1,3.15,z,s*Math.PI/2,'#'+color.toString(16).padStart(6,'0'),3.4)}
+shopHouse(-9,-2.5,0xe0c8a8,'FOOD SHOP',0xe06030);shopHouse(9,-2.5,0xc8c0e0,'CLOTHES',0x8050d0);
+for(let i=0;i<9;i++)orb(.2,.18,.2,-6.65,1.05,-3.9+i*.35,i%3?0x78c850:0xb070d0,city);
+for(let i=0;i<5;i++){box(.08,.9,.55,6.65,1.55,-3.9+i*.7,[0x3060c0,0xc03060,0x30a080,0xe0b030,0x8050d0][i],city)}
+// light garden
+for(let i=0;i<14;i++){const x=-9+(i%5)*1.3,z=-14+(i/5|0)*1.6;plant(x,z,city);add(ball,lit(i%2?0x80ffc0:0xc090ff),x+.3,1.4,z,.1,.1,.1,city)}
+add(ball,lit(0xffb040),-6,3.6,-13,.5,.5,.5,city);box(7.5,.3,.3,-6.4,.15,-9.6,0x8a8694,city);sign('LIGHT GARDEN',-6.4,4.8,-14.6,0,'#80ffc0');
+// market stalls
+for(const x of[6,9]){box(2,1,1.2,x,.5,-12,0x8a5a30,city);box(2.4,.15,1.8,x,2.8,-12,x>7?0xd04870:0x40a8a0,city);for(const k of[-1,1])box(.1,2.3,.1,x+k,1.6,-12.6,0x5a3420,city);for(let i=0;i<5;i++)orb(.18,.18,.18,x-.6+i*.3,1.15,-11.8,i%2?0x78c850:0xb070d0,city)}
+sign('MARKET',7.5,3.8,-12.6,0,'#ff80a0');
+// healing house and the memory light
+box(5,3.4,4,-8,1.7,3,0xf4f4f8,city);add(cube,lit(0x40e0a0),-5.45,2.9,3,.06,.8,.25,city);add(cube,lit(0x40e0a0),-5.45,2.9,3,.06,.25,.8,city);sign('HEALING HOUSE',-5.4,4,3,Math.PI/2,'#40e0a0',3.6);
+box(2.4,.6,2.4,8,.3,3,0x8a827e,city);cyl(.5,3.4,8,2.3,3,0xb0a8a4,city);add(ball,lit(0x60d0ff),8,4.6,3,.8,.8,.8,city);
+// flying cars
+const cars=[];for(let i=0;i<12;i++){const g=group(-60+i*11,7+(i%4)*2.4,-6-(i%6)*5,city),c=[0xd03848,0x3878d0,0xe8b830,0xe8e8f0][i%4],dir=i%2?1:-1;
+box(2.4,.5,1.1,0,0,0,c,g);box(1.2,.45,.95,-dir*.2,.45,0,0x88c8e8,g);for(const k of[-.8,.8])box(.6,.14,1.7,k,-.2,0,0x2a2a3a,g);
+add(cube,lit(0xfff8c0),dir*1.22,0,0,.08,.2,.8,g);add(cube,lit(0xff5030),-dir*1.22,0,0,.08,.2,.8,g);cars.push({g,v:dir*(4+i%3*2)})}
+function folk(x,z,c,s){const g=group(x,0,z,city);g.scale.set(s,s,s);box(.5,.9,.35,0,.45,0,0x2e4a34,g);box(.75,.9,.45,0,1.35,0,c,g);box(.6,.55,.55,0,2.1,0,0x4fd04a,g);for(const k of[-.15,.15])box(.12,.06,.04,k,2.14,.28,0x000000,g);for(const k of[-.2,.2]){box(.06,.3,.06,k,2.5,0,0x4fd04a,g);box(.12,.12,.12,k,2.68,0,0x4fd04a,g)}return g}
+folk(-7,-10,0x7a50c0,1);folk(-4.5,-11.5,0x2a8a8a,.9);folk(5.4,-10.6,0xc86a30,1);folk(10,-10.6,0x303a70,1);folk(-4,4,0xf4f4f8,1);folk(-4.4,1.6,0x7a50c0,.95);folk(6,1,0x2a8a8a,1);folk(10,5,0xc86a30,.9);
+folk(-8,-2.5,0xe06030,1);folk(8,-2.5,0x8050d0,1);
+// ---------- the big city (instanced: hundreds of buildings, only a few draw calls) ----------
+const dm=new T.Object3D();
+function many(geo,mat,list){const m=new T.InstancedMesh(geo,mat,list.length);list.forEach(([x,y,z,w,h,d,ry],i)=>{dm.position.set(x,y,z);dm.scale.set(w,h,d);dm.rotation.set(0,ry||0,0);dm.updateMatrix();m.setMatrixAt(i,dm.matrix)});m.frustumCulled=false;city.add(m);return m}
+function facade(wall,glow,cols,rows,door){const c=document.createElement('canvas');c.width=64;c.height=128;const g=c.getContext('2d');g.fillStyle=wall;g.fillRect(0,0,64,128);
+for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){g.fillStyle=(i*7+j*5)%4?glow:'#1c2038';g.fillRect(i*64/cols+4,j*(door?80:128)/rows+5,64/cols-8,(door?80:128)/rows-9)}
+if(door){g.fillStyle='#3a2430';g.fillRect(24,86,16,42)}return new T.CanvasTexture(c)}
+{const towers=[[],[],[]],caps=[],masts=[],tips=[],homes=[[],[],[]],roofs=[[],[],[]];
+const tower=(x,z,h,w)=>{const i=towers.reduce((n,a)=>n+a.length,0);towers[i%3].push([x,h/2,z,w,h,w]);caps.push([x,h+.25,z,w*.65,.5,w*.65]);if(i%3===0){masts.push([x,h+1.6,z,.1,2.4,.1]);tips.push([x,h+2.9,z,.16,.16,.16])}};
+let n=0;const rnd=(a,b)=>a+((n=(n*73+41)%997)/997)*(b-a);
+// north skyline, kept lower where the sun and the heart are
+for(const z of[-37,-45,-54,-64])for(let x=-30;x<=36;x+=5.4){const a=Math.atan2(x,8-z),open=Math.abs(a+.23)<.09||(a>.23&&a<.5);tower(x+rnd(-1,1),z+rnd(-2,2),open?rnd(3,6):rnd(8,z<-50?24:17),rnd(2.6,3.8))}
+// east, west and south blocks
+for(const x of[-30,-25,25,31,38])for(let z=-28;z<=40;z+=6.5)tower(x+rnd(-1,1),z+rnd(-1.5,1.5),rnd(6,17),rnd(2.8,4));
+for(const z of[28,35,43])for(let x=-19;x<=19;x+=5.6)tower(x+rnd(-1,1),z+rnd(-1,1),rnd(5,16),rnd(2.8,3.8));
+// houses
+const home=(x,z,ry)=>{const i=homes.reduce((n,a)=>n+a.length,0),h=rnd(2.4,3.6);homes[i%3].push([x,h/2,z,3,h,3,ry]);roofs[(i+1)%3].push([x,h+.7,z,2.4,1.4,2.4,Math.PI/4])};
+for(let z=-30;z<=22;z+=4.4){home(-22,z,Math.PI/2);home(22,z,-Math.PI/2)}
+for(let x=-16;x<=16;x+=4.4){home(x,18,Math.PI);if(Math.abs(x)>3)home(x,22.6,Math.PI)}
+for(const x of[-11.6,11.6])for(const z of[8,12.6])home(x,z,x<0?Math.PI/2:-Math.PI/2);
+[['#4a5078','#ffd880'],['#3a3c5c','#70d8ff'],['#6a5070','#fff0b0']].forEach(([w,g],i)=>many(cube,new T.MeshBasicMaterial({map:facade(w,g,4,8)}),towers[i]));
+many(cube,lam(0x8a90b0),caps);many(cube,lam(0x8a90b0),masts);many(ball,lit(0xff5050),tips);
+['#d8d4e4','#c4ccdc','#e4d8d0'].forEach((w,i)=>many(cube,new T.MeshLambertMaterial({map:facade(w,'#ffd880',3,2,true)}),homes[i]));
+const cone=new T.ConeGeometry(1,1,4);[0x8a4050,0x4a5a8a,0x3a6a6a].forEach((c,i)=>many(cone,lam(c),roofs[i]))}
+// second cross street, zebra crossings and traffic lights
+slab(28,4,0,8,0x6e6a7c,.03);
+for(const z of[-9,-3,5,11])for(let x=-2;x<=2;x+=.8)box(.45,.02,1.1,x,.1,z,0xe8e8f0,city);
+const stopM=[lit(0x400808),lit(0x403408),lit(0x083010)],goM=[lit(0x400808),lit(0x403408),lit(0x083010)];
+for(const z of[-6,8])for(const[sx,sz]of[[-1,-1],[1,-1],[-1,1],[1,1]]){const x=sx*3.1,zz=z+sz*2.4,set=sx*sz>0?stopM:goM;cyl(.09,3.4,x,1.7,zz,0x2a2a36,city);box(.45,1.25,.45,x,3.85,zz,0x181820,city);set.forEach((m,i)=>add(cube,m,x,4.25-i*.4,zz,.5,.26,.5,city))}
+// people strolling
+const walkers=[];for(let i=0;i<22;i++){const across=i>=15,c=[0x7a50c0,0x2a8a8a,0xc86a30,0x303a70,0xc03060,0x3060c0,0x30a080,0xf4f4f8][i%8];
+const g=folk(0,0,c,.8+(i%4)*.06);g.position.set(across?-12+(i-15)*3.6:(i%2?1:-1)*(3.6+(i%3)*.55),0,across?(i%2?-7.2:9.2):-18+i*2.5);walkers.push({g,across,dir:i%3?1:-1,v:.45+(i%5)*.11,p:i})}
+let clock=0;
+function life(dt){clock+=dt;
+for(const c of cars){const p=c.g.position;p.x+=c.v*dt;if(Math.abs(p.x)>65)p.x=-Math.sign(c.v)*65}
+for(const w of walkers){const p=w.g.position,k=w.across?'x':'z';p[k]+=w.dir*w.v*dt;if(w.across?Math.abs(p.x)>12:(p.z>15||p.z<-18)){p[k]=Math.max(w.across?-12:-18,Math.min(w.across?12:15,p[k]));w.dir*=-1}
+w.g.rotation.y=w.across?w.dir*Math.PI/2:(w.dir>0?0:Math.PI);p.y=Math.abs(Math.sin(clock*4*w.v+w.p))*.05}
+const s=clock%12,a=s<5?2:s<6?1:0,b=s<6?0:s<11?2:1,on=[0xff3030,0xffd030,0x30ff70],off=[0x400808,0x403408,0x083010];
+stopM.forEach((m,i)=>m.color.setHex(i===a?on[i]:off[i]));goM.forEach((m,i)=>m.color.setHex(i===b?on[i]:off[i]))}
+// ---------- manhwa cut-in: eyes strip ----------
+function cutin(kind){const c=$('cut');c.hidden=!kind;if(!kind)return;const g=c.getContext('2d'),angry=kind==='angry';
+g.fillStyle=angry?'#2a0a18':'#dff0ff';g.fillRect(0,0,420,130);g.strokeStyle=angry?'#ff4a6a':'#8ab0d8';g.lineWidth=2;
+for(let i=0;i<40;i++){g.beginPath();g.moveTo(i*11,0);g.lineTo(i*11+(i-20)*2,angry?22+(i%4)*7:14+(i%3)*5);g.stroke()}
+g.fillStyle=angry?'#d8d6e8':'#e0ac84';g.fillRect(60,30,300,100);
+for(const s of[-1,1]){const x=210+s*72;g.fillStyle='#fff';g.beginPath();g.ellipse(x,82,34,angry?10:24,0,0,7);g.fill();g.fillStyle=angry?'#3a3a90':'#3a2418';g.beginPath();g.arc(x,82,angry?9:6,0,7);g.fill();
+g.strokeStyle='#111';g.lineWidth=7;g.beginPath();g.moveTo(x-s*38,angry?70:46);g.lineTo(x+s*36,angry?48:52);g.stroke()}
+if(angry){g.strokeStyle='#ff2a4a';g.lineWidth=6;for(const[a,b]of[[1,1],[-1,1],[1,-1],[-1,-1]]){g.beginPath();g.moveTo(352+a*26,36+b*7);g.lineTo(352+a*7,36+b*7);g.lineTo(352+a*7,36+b*26);g.stroke()}}
+else{g.fillStyle='#4ab0ff';for(const[x,y]of[[350,48],[74,66]]){g.beginPath();g.moveTo(x,y-16);g.quadraticCurveTo(x+16,y+12,x,y+12);g.quadraticCurveTo(x-16,y+12,x,y-16);g.fill()}}}
+R.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();$('hud').hidden=false;$('hud').textContent='The phone stopped the 3D graphics. Close other apps and reopen this page.'});
+
+// ---------- who is here ----------
+const her=woman(0xf4f4fc,0xf6f6ff,1.1,1,0);
+// the human lander, on the plain north of town
+const ship=group(0,45,-27,city);{box(3.4,2.4,3.4,0,2.4,0,0x9098b0,ship);box(2.2,1.4,2.2,0,4.3,0,0xc8d0e0,ship);add(cube,lit(0x60d0ff),0,4.4,1.12,1.3,.6,.05,ship);box(.9,1.5,.08,0,2,1.74,0x20263c,ship);
+for(const x of[-2,2])for(const z of[-2,2]){box(.25,1.9,.25,x,.95,z,0x70789a,ship);box(.7,.15,.7,x,.08,z,0x70789a,ship)}}
+const flame=add(new T.ConeGeometry(1.2,3,10),lit(0xffa040),0,-.4,0,1,1,1,ship);flame.rotation.x=Math.PI;
+function man(x,z,body,head){const g=group(x,0,z,city);for(const s of[-1,1])box(.3,.9,.3,s*.18,.45,0,body,g);box(.75,.9,.4,0,1.35,0,body,g);box(.55,.55,.55,0,2.1,0,head,g);
+g.arms=[-1,1].map(s=>{const a=group(s*.52,1.8,0,g);box(.22,.85,.25,0,-.38,0,body,a);return a});g.up=[0,0];return g}
+// astronaut from home
+const astro=man(0,-25.2,0xe8e8e4,0xf4f4f0);box(.4,.28,.05,0,2.12,.29,0xd8a030,astro);box(.6,.8,.25,0,1.4,-.33,0x9a9a96,astro);box(.22,.14,.04,.2,1.55,.22,0x3060c0,astro);astro.visible=false;
+// the lander's hatch, which really slides open
+const hatch=box(1,1.6,.1,0,2,1.8,0x505870,ship);
+// commander (same as on the screen in part 11)
+const com=man(-9,-20,0xdfe6f8,0xeef2ff);box(1.2,2,.1,0,1,-.3,0x26305a,com);box(.45,.12,.05,0,2.15,.29,0x111122,com);box(.1,.35,.3,0,2.5,0,0xeef2ff,com);
+// guards with rifles that rise, and red aiming beams
+const guards=[[-2.3,-20],[2.3,-20],[-2.9,-22.3],[2.9,-22.3]].map(([tx,tz],i)=>{const g=man(tx<0?-11:11,tz,0x2e4a34,0x4fd04a);g.spot=[tx,tz];
+const gun=group(0,1.55,.45,g);box(.22,.24,1.2,0,0,.35,0x222833,gun);const beam=add(cube,lit(0xff2030),0,0,1,.04,.04,1,gun);beam.visible=false;
+const flash=add(ball,lit(0xfff0a0),0,0,1.1,.3,.3,.3,gun);flash.visible=false;g.gun=gun;g.beam=beam;g.flash=flash;g.raise=0;g.visible=false;return g});
+com.visible=false;
+// sparks, ice dust and the warning shot
+const bits=[];for(let i=0;i<60;i++){const b=add(cube,lit(i%3?0xd8dcf0:0xffc060),0,-5,0,.14,.14,.14,city);b.v=[0,0,0];b.life=0;bits.push(b)}
+let nb=0;function burst(x,y,z,n,power){for(let i=0;i<n;i++){const b=bits[nb++%60],a=Math.random()*6.283,r=Math.random()*power;b.position.set(x,y,z);b.v=[Math.cos(a)*r,1+Math.random()*power,Math.sin(a)*r];b.life=1}}
+const shot=add(cube,lit(0xffee80),0,-5,0,.12,.12,1,city);shot.visible=false;let shotT=0;
+// your own hands, for when you raise them
+const hands=group(0,-1,-.8,C);for(const s of[-1,1]){const h=group(s*.27,0,0,hands);box(.13,.17,.06,0,0,0,0xe0ac84,h);for(let i=0;i<4;i++)box(.026,.12,.04,-.045+i*.03,.13,0,0xe0ac84,h);box(.12,.3,.09,0,-.22,0,0x50525c,h)}
+let handsUp=false,hit=0,red=0,flee=false,step=null,open=false,herTo=null,astroOut=false,flinch=0;
+// ---------- talking ----------
+const N={S:['','#555'],Y:['YOU','#1a4ab0'],H:['YOUR LAWYER','#0a7a50'],C:['COMMANDER','#3a4a90'],F:['LOCAL','#2a7a20'],A:['ASTRONAUT','#a05010']};
+const sfx=s=>$('sfx').textContent=s||'';
+let mode='talk',yaw=0,pitch=0,offX=0,offY=0,t=0,aim=[0,3,-20],landing=false,arrive=false,shake=0,curY=0,curP=0,done=false;
+function ui(who,text,buttons){$('sub').hidden=false;$('who').textContent=N[who][0];$('who').style.color=N[who][1];$('line').textContent=text;$('btns').textContent='';
+for(const[l,f]of buttons){const b=document.createElement('button');b.textContent=l;b.onclick=f;$('btns').append(b)}}
+// line: [speaker, text, look, sound, action]. Aliens are translated, humans are not.
+function talk(list,then){let i=0;const n=()=>{sfx();cutin();shake=0;if(i>=list.length){$('sub').hidden=true;return then()}
+const[w,text,look,sound,fx]=list[i++];if(look){aim=look;offX=offY=0}sfx(sound);if(fx)fx();
+ui(w,/[HCF]/.test(w)&&text[0]!=='('?'Translated: '+text:text,[['Next',n]])};n()}
+const SKY=[0,18,-30],SHIP=[0,3,-27],HER=()=>[her.position.x,2.6,her.position.z],AST=[0,1.7,-23.4],COM=[-1.1,2,-20.3];
+const raise=v=>()=>guards.forEach(g=>g.raise=v);
+function fire(){shake=1;hit=.5;flinch=1;const g=guards[1],a=g.position,x=.9,z=-23,dx=x-a.x,dz=z-a.z,d=Math.hypot(dx,dz);g.flash.visible=true;shot.visible=true;shotT=.25;
+shot.position.set(a.x+dx/2,.85,a.z+dz/2);shot.scale.z=d;shot.rotation.y=Math.atan2(dx,dz);burst(x,.1,z,30,3.5)}
+function intro(){her.rotation.y=Math.atan2(pos.x-1.1,pos.z-1);talk([
+['S','The new light over the city is not slowing down.',SKY,'...'],
+['F','Look up! Another one of theirs!',SKY,'WEE-OOO!',()=>{landing=true;flee=true}],
+['H','Is that one of yours?',HER()],
+['Y','That’s a human lander. Only one.',SKY],
+['H','One ship is not an invasion. But the king will not count before he shoots.',HER()],
+['Y','Then we get there first.',HER()],
+['H','Keep your suit sealed. Go ahead. I will meet you there.',HER()],
+['S','It sets down on the plain, north of town. Walk to it.',SHIP,'THOOOM!',()=>{shake=1}]],()=>{mode='walk';$('stick').hidden=false;pitch=0;$('hud').hidden=false;$('hud').textContent='Reach the landing site (straight ahead)'})}
+function meet(){mode='talk';$('stick').hidden=$('hud').hidden=true;drop();eye.set(pos.x,2.5,pos.z);curY=yaw;curP=pitch;step=[0,2.5,-14.6];
+her.position.set(-6,0,-18);herTo=[-1.4,-18.6];her.rotation.y=Math.PI;
+talk([['S','The hatch opens.',[0,2.4,-25],'KSSHH',()=>{open=true;burst(0,1.6,-25,14,1.2)}],
+['S','A figure in a white suit climbs down.',AST,'CLANK. CLANK.',()=>{astro.visible=true;astroOut=true}],
+['A','Stop right there... wait. Is that you? We’ve been calling your name for weeks.',AST],
+['Y','That signal was you?',AST],
+['A','The others turned back when they saw this city. I stayed in orbit, waiting for an answer.',AST],
+['A','Command thinks you’re a hostage. If you are, blink twice.',AST,'',()=>astro.up=[0,2.3]],
+['H','(to you) Why is she looking at you like that?',HER(),'',()=>{astro.up=[0,0];cutin('angry')}],
+['Y','Because she’s asking if I need rescuing. Not the time!',HER(),'GULP',()=>cutin('nervous')],
+['S','Boots pound on the ice. The commander runs in with four guards.',COM,'STOMP STOMP',()=>{arrive=true;com.visible=true;guards.forEach(g=>g.visible=true);shake=.5}],
+['S','Four rifles snap up. Red beams settle on the white suit.',AST,'CLACK!',()=>{raise(1)();astro.up=[2.6,2.6]}],
+['C','Step away from the ship. The king has ordered us to take it.',COM,'',()=>com.up=[0,1.5]],
+['A','I’m not armed! What are they saying?',AST],
+['S','One guard loses his nerve and fires. Ice explodes beside her boot.',AST,'BANG!',fire],
+['C','HOLD YOUR FIRE!',COM,'',()=>com.up=[0,2.8]],
+['H','(low) Whatever you do now, both sides will remember it.',HER(),'',()=>com.up=[0,0]]],choose)}
+function choose(){const then=(move,first,reply)=>()=>talk([...move,first,reply,
+['C','...My king ordered me to take the ship. He did not order me to start a war.',COM],
+['C','Lower your weapons.',COM,'',()=>com.up=[0,2.4]],
+['S','One by one, the rifles dip. The red beams go dark.',COM,'CLICK.',()=>{raise(0)();com.up=[0,0];red=0;handsUp=false;astro.up=[0,0]}],
+['H','He is disobeying the king. For you.',HER()],
+['Y','Not for me. For this planet.',HER()],
+['A','Command gives you one Earth day. Come home with me, or stay and speak for them.',AST],
+['H','One day? Good. So we have almost a week.',HER()],
+['Y','One EARTH day.',HER(),'GULP'],
+['H','...That is barely an afternoon.',HER()],
+['H','...You could go home.',HER()],
+['Y','I could.',HER()],
+['H','I won’t ask you to stay.',HER(),'',()=>cutin()],
+['S','She doesn’t ask. She doesn’t look away either.',HER(),'BA-DUMP'],
+['S','One day. One ship. One seat.',SKY]],next15);
+aim=AST;ui('Y','The guns are up. What do you do?',[
+['Stand between them',then([['S','You run into the beams. Red dots crawl across your chest.',[0,1.8,-19],'THUD THUD',()=>{step=[0,2.5,-22.4];herTo=[-.9,-20.6];red=1;shake=.4;[[-1.4,-18.8],[1.4,-18.8],[-2.2,-17.6],[2.2,-17.6]].forEach((p,i)=>guards[i].spot=p);com.position.x=-2.4}]],
+['Y','(You spread your arms.) If you shoot her, you shoot me first.',COM],['H','(She steps in beside you.) And me. I’m still his lawyer.',HER(),'',()=>{herTo=[.8,-20.7]}])],
+['Tell them the truth',then([['S','You walk to the astronaut’s side and take her empty hand up for all to see.',AST,'',()=>{step=[-1.6,2.5,-19.5];astro.up=[1.6,1.6]}]],
+['Y','She came to find me, not to fight. Look at her hands. Empty.',COM],['H','(She plants herself in front of the rifles.) I will translate every word, and stand as his guarantor again.',HER(),'',()=>{herTo=[0,-20.6]}])],
+['Raise your hands',then([['S','Slowly, you lift your open hands into view.',COM,'',()=>{handsUp=true}]],
+['Y','(Hands up.) Everyone copy me. Slowly.',COM],['A','Okay. Hands up. Slowly. I really hope this means the same thing here.',AST,'',()=>astro.up=[2.9,2.9]])]])}
+// same way part 9 moves on: jump by itself, with a button if it doesn't
+function next15(){done=true;$('fade').style.opacity=1;setTimeout(()=>{location.href='pluto15.html#15';setTimeout(()=>{const l=document.createElement('a');l.href='pluto15.html#15';l.textContent='Continue to part 15';
+l.style.cssText='position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:9;white-space:nowrap;background:#161c33;color:#fff;border:3px solid #8fb4e8;padding:14px 18px';document.body.append(l)},2000)},1100)}
+// ---------- walking and touch ----------
+const pos={x:0,z:6},eye=new T.Vector3(0,2.5,6),keys={};
+const blocked=(x,z)=>Math.abs(x)>13||z<-22||z>14||(x>-11.2&&x<-5.2&&z>.6&&z<5.4)||(Math.abs(x-8)<1.5&&Math.abs(z-3)<1.5)||(Math.abs(x)>9.4&&z>6)||(Math.abs(x)>6.2&&Math.abs(x)<11.2&&Math.abs(z+2.5)<2.7);
+const stick=$('stick'),knob=$('knob');let sid=null,sx=0,sy=0,drag=null;
+function push(e){const r=stick.getBoundingClientRect();sx=(e.clientX-r.left-r.width/2)/45;sy=(e.clientY-r.top-r.height/2)/45;const m=Math.max(1,Math.hypot(sx,sy));sx/=m;sy/=m;knob.style.transform=`translate(${sx*40}px,${sy*40}px)`}
+function drop(){sid=null;sx=sy=0;knob.style.transform=''}
+stick.onpointerdown=e=>{sid=e.pointerId;stick.setPointerCapture(sid);push(e)};stick.onpointermove=e=>{if(e.pointerId===sid)push(e)};stick.onpointerup=stick.onpointercancel=drop;
+const el=R.domElement;el.onpointerdown=e=>{drag={id:e.pointerId,x:e.clientX,y:e.clientY};el.setPointerCapture(e.pointerId)};el.onpointerup=el.onpointercancel=()=>drag=null;
+el.onpointermove=e=>{if(!drag||e.pointerId!==drag.id)return;const dx=(e.clientX-drag.x)*.006,dy=(e.clientY-drag.y)*.004;drag.x=e.clientX;drag.y=e.clientY;
+if(mode==='walk'){yaw-=dx;pitch=Math.max(-.4,Math.min(.5,pitch-dy))}else{offX-=dx;offY=Math.max(-.5,Math.min(.5,offY-dy))}};
+onkeydown=e=>keys[e.code]=1;onkeyup=e=>keys[e.code]=0;
+function walk(dt){const c=v=>Math.max(-1,Math.min(1,v));
+const f=c((keys.KeyW||keys.ArrowUp||0)-(keys.KeyS||keys.ArrowDown||0)-sy),r=c((keys.KeyD||0)-(keys.KeyA||0)+sx);
+yaw+=((keys.ArrowLeft||0)-(keys.ArrowRight||0))*2*dt;
+const x=pos.x+(-Math.sin(yaw)*f+Math.cos(yaw)*r)*4.5*dt,z=pos.z+(-Math.cos(yaw)*f-Math.sin(yaw)*r)*4.5*dt;if(!blocked(x,pos.z))pos.x=x;if(!blocked(pos.x,z))pos.z=z;
+const tx=pos.x-Math.sin(yaw)*2.8+Math.cos(yaw)*.9,tz=pos.z-Math.cos(yaw)*2.8-Math.sin(yaw)*.9,h=her.position,k=Math.min(1,dt*3);
+h.x+=(tx-h.x)*k;h.z+=(tz-h.z)*k;her.rotation.y=Math.atan2(pos.x-h.x,pos.z-h.z);
+if(pos.z<-17)meet()}
+// ---------- loop ----------
+S.background=new T.Color(0x05030a);city.visible=true;$('helmet').hidden=false;
+let last=performance.now();
+function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;const k=Math.min(1,dt*3);
+life(dt);her.visible=mode!=='walk';
+if(landing){const p=ship.position;p.y=Math.max(0,p.y-dt*Math.max(1.5,p.y*.45));flame.visible=p.y>0;flame.scale.y=.8+Math.random()*.5}
+if(flee)for(const w of walkers)w.p+=dt*2;
+if(open)hatch.position.x+=(1.3-hatch.position.x)*k;
+if(astroOut){const p=astro.position;p.z+=Math.min(dt*1.1,-23.4-p.z);p.y=Math.max(0,Math.min(1.2,(-23.8-p.z)*1.2))}
+if(landing&&ship.position.y>0&&ship.position.y<7){burst((Math.random()-.5)*4,.1,-27+(Math.random()-.5)*4,2,3);shake=.5}
+if(herTo){const h=her.position;h.x+=(herTo[0]-h.x)*k;h.z+=(herTo[1]-h.z)*k;h.y=Math.abs(herTo[0]-h.x)>.2?Math.abs(Math.sin(t*12))*.12:0;her.rotation.y=red?0:Math.atan2(eye.x-h.x,eye.z-h.z)}
+if(step){eye.x+=(step[0]-eye.x)*k;eye.z+=(step[2]-eye.z)*k}
+for(const a of[com,astro,...guards])a.arms.forEach((arm,i)=>arm.rotation.x+=(-(a.raise!==undefined?a.raise*1.45:a.up[i])-arm.rotation.x)*Math.min(1,dt*9));
+if(arrive){const run=(g,x,z)=>{const dx=x-g.position.x,dz=z-g.position.z,d=Math.hypot(dx,dz);if(d>.05){const s=Math.min(d,7*dt);g.position.x+=dx/d*s;g.position.z+=dz/d*s;g.position.y=Math.abs(Math.sin(t*14+x))*.14;g.rotation.y=Math.atan2(dx,dz);return true}g.position.y=0;return false};
+if(!run(com,red?-2.4:-1.3,-20.2))com.rotation.y=.4;
+for(const g of guards){if(run(g,...g.spot))continue;const tx=red?eye.x:astro.position.x,tz=red?eye.z:astro.position.z,dx=tx-g.position.x,dz=tz-g.position.z;g.rotation.y=Math.atan2(dx,dz);
+g.gun.rotation.x+=((g.raise?0:1.25)-g.gun.rotation.x)*Math.min(1,dt*9);const len=Math.max(.2,Math.hypot(dx,dz)-1.3);g.beam.visible=g.raise>0&&Math.abs(g.gun.rotation.x)<.1;g.beam.scale.z=len;g.beam.position.z=.95+len/2}}
+if(shotT>0&&(shotT-=dt)<=0){shot.visible=false;guards.forEach(g=>g.flash.visible=false);shake=0}
+if(flinch>0){flinch-=dt*.8;astro.position.x=Math.sin(Math.max(0,flinch)*3)*-.5;astro.rotation.z=Math.max(0,flinch)*.25}
+for(const b of bits)if(b.life>0){b.life-=dt;b.v[1]-=9*dt;const p=b.position;p.x+=b.v[0]*dt;p.y=Math.max(0,p.y+b.v[1]*dt);p.z+=b.v[2]*dt;if(b.life<=0)p.y=-5}
+hands.position.y+=((handsUp?-.12:-1)-hands.position.y)*k;
+hit=Math.max(0,hit-dt);$('tint').style.opacity=hit>0?hit*1.6:red*(.35+Math.sin(t*9)*.15);
+const fov=mode==='talk'&&arrive?88:75;if(Math.abs(C.fov-fov)>.1){C.fov+=(fov-C.fov)*k;C.updateProjectionMatrix()}
+if(mode==='walk')walk(dt);
+if(mode==='walk'){C.position.set(pos.x,2.5,pos.z);C.rotation.set(pitch,yaw,0,'YXZ')}
+else{const dx=aim[0]-eye.x,dy=aim[1]-eye.y,dz=aim[2]-eye.z;let gy=Math.atan2(-dx,-dz);const gp=Math.atan2(dy,Math.hypot(dx,dz))-.1;while(gy-curY>Math.PI)gy-=2*Math.PI;while(gy-curY<-Math.PI)gy+=2*Math.PI;
+curY+=(gy-curY)*k;curP+=(gp-curP)*k;C.position.set(eye.x+(shake?Math.sin(t*45)*.02:0),eye.y,eye.z);C.rotation.set(curP+offY,curY+offX,0,'YXZ');yaw=curY;pitch=0}
+R.render(S,C)}
+requestAnimationFrame(loop);
+setTimeout(intro,1000);
+</script></body></html>
