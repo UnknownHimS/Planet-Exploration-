@@ -170,9 +170,20 @@ box(12,.12,10,0,.04,-97,0x8a82a8,city);for(const x of[-5.5,5.5]){box(.3,4,.3,x,2
 // ---------- the highway and the flying taxi ----------
 box(28,.1,6,0,.04,8,0x2c2c3a,city);for(let x=-13;x<14;x+=2.2)box(1.1,.02,.18,x,.11,8,0xffd040,city);for(const z of[5,11])add(cube,lit(0x60d0ff),0,.12,z,28,.04,.12,city);
 label('HIGHWAY \u00b7 TAXI STAND',4.4,1,6,4.4,12,Math.PI,'#ffd040');box(.14,4,.14,8.3,2,12,0x2a2a36,city);box(.14,4,.14,3.7,2,12,0x2a2a36,city);
-const taxi=group(6,1.3,10,city);box(2.8,.7,1.5,0,0,0,0xf0b820,taxi);box(.3,.16,1.52,0,.1,0,0x181820,taxi);add(cube,lit(0xfff8c0),1.42,0,0,.08,.25,1.1,taxi);add(cube,lit(0xff5030),-1.42,0,0,.08,.25,1.1,taxi);
-for(const x of[-.9,.9])for(const z of[-1,1]){box(.6,.16,.5,x,-.25,z,0x2a2a3a,taxi);add(cube,lit(0x60d0ff),x,-.36,z,.35,.05,.3,taxi)}box(.9,.3,.4,0,.55,0,0xfff0a0,taxi);
-const taxiTag=label('TAXI',1.4,.36,0,1,0,0,'#f0b820',taxi);
+const taxi=group(6,1.3,10,city);{const Y=0xf0b820,D=0x20202a,b=(w,h,d,x,y,z,c)=>box(w,h,d,x,y,z,c,taxi),g=(w,h,d,x,y,z,c)=>add(cube,lit(c),x,y,z,w,h,d,taxi);
+b(4,.2,1.9,0,-.4,0,Y);for(const z of[-.95,.95]){b(2.5,.55,.12,-.2,-.05,z,Y);b(2.5,.08,.16,-.2,.26,z,D);for(let i=0;i<8;i++)b(.16,.14,.02,-1.2+i*.3,0,z*1.07,i%2?D:0xffffff)}
+b(1,.5,1.9,1.55,-.1,0,Y);b(.5,.03,.5,1.55,.17,0,D);b(.6,.55,1.9,-1.75,-.05,0,Y);g(.08,.2,1.5,2.07,-.05,0,0xfff8c0);g(.08,.2,1.5,-2.07,-.02,0,0xff5030);
+b(.25,.4,1.85,.98,.12,0,D);g(.03,.16,.5,.85,.18,.12,0x60e0ff);for(const z of[-.93,.93])b(.09,1.15,.09,1.08,.8,z,D);b(.09,.09,1.95,1.08,1.4,0,D);
+add(cube,new T.MeshLambertMaterial({color:0xa0d8ff,transparent:true,opacity:.1,depthWrite:false}),1.08,.85,0,.03,1,1.82,taxi);
+for(const z of[-.45,.45]){b(.55,.18,.7,-.95,-.2,z,0x6a2a3a);b(.18,.85,.72,-1.3,.2,z,0x6a2a3a)}b(.5,.18,.6,.15,-.2,-.45,D);
+// the driver
+b(.3,.6,.45,.2,.2,-.45,0x3a4a70);add(ball,lit(0x58c850),.22,.7,-.45,.21,.23,.21,taxi);b(.34,.1,.4,.22,.92,-.45,D);for(const k of[-.1,.1]){b(.03,.22,.03,.2,1.06,-.45+k,0x58c850);b(.45,.11,.11,.45,.25,-.45+k*2.4,0x3a4a70)}
+const wheel=add(new T.TorusGeometry(.22,.035,8,24),lit(0x101018),.72,.3,-.45,1,1,1,taxi);wheel.rotation.y=Math.PI/2;
+for(const x of[-1.2,1.2])for(const z of[-1,1]){b(.75,.18,.55,x,-.58,z*.85,0x2a2a3a);g(.45,.06,.35,x,-.7,z*.85,0x60d0ff)}
+g(.3,.12,.7,-1.75,.3,0,0xfff0a0)}
+// her, beside you, only while you ride
+const seatHer=group(-.85,0,.55,taxi);box(.36,.7,.42,0,.2,0,0xf6f6ff,seatHer);orb(.22,.25,.21,.03,.76,0,0xd8d6e8,seatHer);orb(.24,.23,.25,-.05,.84,0,0xf4f4fc,seatHer);box(.12,.7,.45,-.18,.4,0,0xf4f4fc,seatHer);for(const k of[-.08,.08])orb(.02,.03,.04,.23,.79,k,0x3a3a68,seatHer);box(.55,.18,.4,.3,-.12,0,0xf6f6ff,seatHer);seatHer.visible=false;
+const taxiTag=label('TAXI',1.4,.36,0,1.8,0,0,'#f0b820',taxi);
 // ---------- the mall, west end of the cross street ----------
 box(8,9,18,-32.5,4.5,-6,0xd8d0e8,city);box(8.4,.5,18.4,-32.5,9.2,-6,0x3a3a58,city);
 for(const z of[-12.5,-10,-2,.5])add(cube,lit(0xfff0c8),-28.44,2,z,.08,2.8,1.9,city);for(let z=-13;z<=1;z+=2.4)add(cube,lit(0x70d8ff),-28.44,5.4,z,.08,1.2,1.7,city);
@@ -201,8 +212,6 @@ const astro=man(.6,8,0xe8e8e4,0xf4f4f0);box(.4,.28,.05,0,2.12,.29,0xd8a030,astro
 const com=man(-1,8.6,0xdfe6f8,0xeef2ff);box(1.2,2,.1,0,1,-.3,0x26305a,com);box(.45,.12,.05,0,2.15,.29,0x111122,com);
 const guards=[-.4,1.7].map(x=>{const g=man(x,7.6,0x2e4a34,0x4fd04a);box(.22,.24,1.1,0,1.45,.5,0x222833,g);return g});
 let march=false;
-// ---------- camera-side taxi seat ----------
-const cab=group(0,-.62,-1,C);cab.visible=false;box(1.3,.18,.3,0,0,0,0xf0b820,cab);box(.5,.05,.2,0,.11,.02,0x181820,cab);add(cube,lit(0x60d0ff),0,.15,.02,.3,.04,.1,cab);
 // ---------- talking ----------
 const N={S:['','#555'],Y:['YOU','#1a4ab0'],H:['YOUR LAWYER','#0a7a50'],C:['COMMANDER','#3a4a90'],F:['SHOPKEEPER','#2a7a20'],A:['ASTRONAUT','#a05010'],T:['TAXI DRIVER','#8a6000']};
 const sfx=s=>$('sfx').textContent=s||'';
@@ -252,11 +261,11 @@ ui('F','Translated: '+(q.edible&&food>=10?'Ten out of ten! Your food pouch is fu
 credits-=c;if(q.edible)food++;else owned[n]=1;if(col)$('helmet').style.borderColor=col;sfx('CHA-CHING!');lesson([n+'. '+what,FACTS[(Object.keys(owned).length+food-1)%FACTS.length]+' You have '+credits+' left.'])})])),leave])}
 // ---------- the taxi ----------
 const WAY=[[6,1.3,10],[4,9,6],[-6,11,-4],[-16,10,-7],[-23,6,-7],[-25,1.4,-7]];
-function board(){stop();hide=true;talk([['T','Pluto Mall? Hop in. I fly slow, so enjoy the view.',[6,2,10]]],()=>{mode='ride';ride={i:0,f:0};cab.visible=true;offX=offY=0;taxiTag.visible=false;curY=Math.atan2(2,4);$('hud').hidden=false;$('hud').textContent='Flying to Pluto Mall... swipe to look around'})}
+function board(){stop();hide=true;talk([['T','Pluto Mall? Hop in. I fly slow, so enjoy the view.',[6,2,10]]],()=>{mode='ride';ride={i:0,f:0};seatHer.visible=true;offX=offY=0;taxiTag.visible=false;curY=Math.atan2(2,4);$('hud').hidden=false;$('hud').textContent='You are in the taxi. Swipe to look around.'})}
 function fly(dt){const a=WAY[ride.i],b=WAY[ride.i+1],len=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]);ride.f+=dt*3.2/len;if(ride.f>=1){ride.f=0;ride.i++;if(ride.i>=WAY.length-1)return land()}
 const p=WAY[ride.i],q=WAY[ride.i+1],f=ride.f;taxi.position.set(p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f,p[2]+(q[2]-p[2])*f);
 let gy=Math.atan2(-(q[0]-p[0]),-(q[2]-p[2]));while(gy-curY>Math.PI)gy-=6.283;while(gy-curY<-Math.PI)gy+=6.283;curY+=(gy-curY)*Math.min(1,dt*1.5);taxi.rotation.y=curY+Math.PI/2}
-function land(){ride=null;cab.visible=false;taxi.position.set(-25,1.3,-10);taxiTag.visible=true;pos.x=-24;pos.z=-6.5;yaw=Math.PI/2;explore()}
+function land(){ride=null;seatHer.visible=false;taxi.position.set(-25,1.3,-10);taxiTag.visible=true;pos.x=-24;pos.z=-6.5;yaw=Math.PI/2;explore()}
 // ---------- in and out of the mall ----------
 function enterMall(){stop();$('fade').style.opacity=1;setTimeout(()=>{where='mall';city.visible=false;mall.visible=true;mall.add(her);S.background=new T.Color(0x3a3450);pos.x=0;pos.z=5;yaw=0;her.position.set(1.3,0,2);her.rotation.y=0;eye.set(0,2.5,5);curY=0;aim=[1.3,2.5,2];$('fade').style.opacity=0;
 talk([['H','Pluto Mall. Warmest building in the city.',[1.3,2.6,2]],['Y','There are escalator lights, shops, a fountain... this is just like home.',[0,3,-10]],['H','Look around. The Sky Lift at the back goes up when you are ready.',[1.3,2.6,2]]],explore)},800)}
@@ -294,7 +303,7 @@ if(march)for(const g of[astro,...guards]){g.position.x+=1.6*dt;g.rotation.y=Math
 her.visible=mode==='talk'&&!hide;if(her.visible)her.rotation.y=Math.atan2(pos.x-her.position.x,pos.z-her.position.z);
 if(mode==='walk')walk(dt);if(mode==='ride')fly(dt);
 if(mode==='walk'){C.position.set(pos.x,2.5,pos.z);C.rotation.set(pitch,yaw,0,'YXZ')}
-else if(mode==='ride'&&ride){const p=taxi.position;C.position.set(p.x,p.y+1.5,p.z);C.rotation.set(-.18+offY,curY+offX,0,'YXZ')}
+else if(mode==='ride'&&ride){const p=taxi.position;C.position.set(p.x+Math.sin(curY)*.75,p.y+1.15,p.z+Math.cos(curY)*.75);C.rotation.set(-.24+offY,curY+offX,0,'YXZ')}
 else{const dx=aim[0]-eye.x,dy=aim[1]-eye.y,dz=aim[2]-eye.z;let gy=Math.atan2(-dx,-dz);const gp=Math.atan2(dy,Math.hypot(dx,dz))-.1;while(gy-curY>Math.PI)gy-=6.283;while(gy-curY<-Math.PI)gy+=6.283;
 curY+=(gy-curY)*k;curP+=(gp-curP)*k;C.position.set(eye.x,eye.y,eye.z);C.rotation.set(curP+offY,curY+offX,0,'YXZ');yaw=curY}
 R.render(S,C)}
