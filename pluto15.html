@@ -299,5 +299,6 @@ else{const dx=aim[0]-eye.x,dy=aim[1]-eye.y,dz=aim[2]-eye.z;let gy=Math.atan2(-dx
 curY+=(gy-curY)*k;curP+=(gp-curP)*k;C.position.set(eye.x,eye.y,eye.z);C.rotation.set(curP+offY,curY+offX,0,'YXZ');yaw=curY}
 R.render(S,C)}
 requestAnimationFrame(loop);
-setTimeout(intro,900);
+// coming back down from the second floor goes straight into the mall
+setTimeout(location.hash==='#mall'?()=>{astro.visible=com.visible=false;guards.forEach(g=>g.visible=false);enterMall()}:intro,900);
 </script></body></html>
