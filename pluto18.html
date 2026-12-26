@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pluto: The Black Robes</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#0c0b14;color:#eef4ff;font:14px system-ui;touch-action:none;user-select:none;-webkit-user-select:none}canvas{display:block}
+button{font:bold 14px system-ui;color:#eef4ff;background:#1a1d33ee;border:2px solid #d8b46a;border-radius:10px;padding:11px 14px;margin:3px;touch-action:none}
+#sub{position:fixed;left:10px;right:10px;bottom:calc(14px + env(safe-area-inset-bottom));max-width:440px;max-height:58vh;overflow:auto;margin:auto;background:#10111cf2;border:2px solid #d8b46a;border-radius:16px;padding:12px;text-align:center;touch-action:pan-y}
+#sub b{display:block;margin-bottom:5px;color:#ffd98a}#sub p{margin:0 0 8px;font-size:16px;line-height:1.4}#btns button{font-size:13px}
+#hud{position:fixed;top:calc(8px + env(safe-area-inset-top));left:8px;right:92px;text-align:center;background:#10111cd8;border:2px solid #d8b46a;border-radius:10px;padding:8px;pointer-events:none}
+#map{position:fixed;top:calc(8px + env(safe-area-inset-top));right:8px;margin:0;padding:8px 14px}
+#act{position:fixed;right:14px;bottom:calc(60px + env(safe-area-inset-bottom));max-width:50vw}
+#stick{position:fixed;left:18px;bottom:calc(28px + env(safe-area-inset-bottom));width:120px;height:120px;border-radius:50%;border:3px solid #d8b46a;background:#10111c80;touch-action:none}
+#knob{position:absolute;left:34px;top:34px;width:52px;height:52px;border-radius:50%;background:#d8b46a;pointer-events:none}
+#helmet{position:fixed;inset:0;pointer-events:none;border:7px solid #c8d4e8;border-radius:30px;box-shadow:inset 0 0 40px 8px #02040c90}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .6s}
+#vr{position:fixed;inset:0;background:#070418;z-index:20}#vr canvas{width:100%;height:100%;touch-action:none}
+#fpsbar{position:fixed;top:calc(8px + env(safe-area-inset-top));left:8px;right:84px;background:#160a24e0;border:2px solid #b070ff;border-radius:10px;padding:8px;text-align:center;pointer-events:none;white-space:pre-line}
+#quit{position:fixed;top:calc(8px + env(safe-area-inset-top));right:8px;margin:0;padding:8px 12px}#hurt{position:fixed;inset:0;background:#f01030;opacity:0;pointer-events:none}
+#vrend{position:absolute;left:0;right:0;top:40%;text-align:center}[hidden]{display:none!important}#zap{position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle,#b060ff55,#6010c0ee);opacity:0;z-index:5}#end{position:fixed;inset:0;background:#000;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center}#big{position:fixed;inset:0;background:#000;z-index:25}#big canvas{width:100%;height:100%}</style></head><body>
+<div id="helmet"></div><div id="hud" hidden></div>
+<div id="sub" hidden><b id="who"></b><p id="line"></p><div id="btns"></div></div>
+<div id="stick" hidden><div id="knob"></div></div><button id="act" hidden></button><div id="fade" style="opacity:1"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+if(!window.THREE){$('sub').hidden=false;$('line').textContent='3D library failed to load. Check your connection and reload.'}
+onerror=(m,src,line)=>{const e=$('hud');e.hidden=false;e.textContent='ERROR line '+line+': '+m;$('fade').style.opacity=0};
+const T=THREE,R=new T.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));R.setSize(innerWidth,innerHeight);document.body.prepend(R.domElement);
+const S=new T.Scene(),C=new T.PerspectiveCamera(75,innerWidth/innerHeight,.1,200);S.background=new T.Color(0x0c0b14);
+onresize=()=>{C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix();R.setSize(innerWidth,innerHeight)};
+const hemi=new T.HemisphereLight(0xfff0dc,0x2a2440,.85);S.add(hemi);const sun=new T.DirectionalLight(0xffe2b8,.4);sun.position.set(-6,14,10);S.add(sun);
+const mats={},lam=c=>mats[c]||(mats[c]=new T.MeshLambertMaterial({color:c})),lits={},lit=c=>lits[c]||(lits[c]=new T.MeshBasicMaterial({color:c}));
+const cube=new T.BoxGeometry(1,1,1),ball=new T.SphereGeometry(1,14,10),rod=new T.CylinderGeometry(1,1,1,14);
+function add(g,m,x,y,z,w=1,h=1,d=1,p=S){const o=new T.Mesh(g,m);o.position.set(x,y,z);o.scale.set(w,h,d);p.add(o);return o}
+const group=(x,y,z,p=S)=>{const g=new T.Group();g.position.set(x,y,z);p.add(g);return g};
+const cone=new T.ConeGeometry(1,1,10),hall=group(0,0,0),ice=group(0,0,0);ice.visible=false;
+const box=(w,h,d,x,y,z,c,p=hall)=>add(cube,lam(c),x,y,z,w,h,d,p),glow=(w,h,d,x,y,z,c,p=hall)=>add(cube,lit(c),x,y,z,w,h,d,p),orb=(w,h,d,x,y,z,c,p=hall)=>add(ball,lam(c),x,y,z,w,h,d,p),cyl=(r,h,x,y,z,c,p=hall)=>add(rod,lam(c),x,y,z,r,h,r,p);
+function paint(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));return new T.CanvasTexture(c)}
+function board(w,h,x,y,z,ry,tex,p=hall){const o=add(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex,side:2,transparent:true}),x,y,z,1,1,1,p);o.rotation.y=ry;return o}
+const flat=(w,h,x,y,z,tex,p=hall)=>{const o=board(w,h,x,y,z,0,tex,p);o.rotation.x=-Math.PI/2;return o};
+// ---------- the hideout, laid out from your map (1 unit = 25 pixels) ----------
+const X=p=>(p-701)/25,Z=p=>(p-561)/25,solid=[];
+const block=(x1,x2,z1,z2)=>solid.push([x1,x2,z1,z2]);
+// a box given as map pixels: left, top, right, bottom
+function B(a,b,c,d,h,col,hit=true,y=0){box(X(c)-X(a),h,Z(d)-Z(b),(X(a)+X(c))/2,y+h/2,(Z(b)+Z(d))/2,col);if(hit)block(X(a),X(c),Z(b),Z(d))}
+const floorTex=paint(256,256,g=>{for(let i=0;i<4;i++)for(let j=0;j<4;j++){g.fillStyle=(i*3+j)%2?'#4a4448':'#423c42';g.fillRect(i*64,j*64,62,62)}});floorTex.wrapS=floorTex.wrapT=T.RepeatWrapping;floorTex.repeat.set(12,10);
+flat(56,45,0,0,0,floorTex);
+const WALL=0x55505a;
+for(const m of[0,1]){const R2=(a,b,c,d,h=3.2)=>m?B(1402-c,b,1402-a,d,h,WALL):B(a,b,c,d,h,WALL);
+R2(8,10,36,365);R2(36,10,212,52);R2(188,52,212,82);R2(212,56,352,82);R2(325,70,350,335);R2(30,365,212,395);R2(195,395,215,478);R2(215,478,300,505);R2(4,478,30,1025);R2(30,478,80,505);
+R2(272,505,300,615);R2(272,700,300,930);R2(30,925,272,950);R2(200,950,340,975);R2(410,915,440,1112);R2(545,915,572,1112);R2(440,1095,545,1112)}
+B(430,8,625,40,4,WALL);B(780,8,972,40,4,WALL);for(const x of[436,577,784,926])B(x,55,x+40,265,4.2,0x625c66);
+// altar, steps and statues
+for(let i=0;i<3;i++)B(490+i*14,300+i*16,912-i*14,348,.12,0x5a545e,false,i*.02);
+B(622,210,782,275,1.2,0x4a3a44);B(652,232,752,276,1.25,0x70101c,false);
+function statue(px){const x=X(px),z=Z(200);add(new T.CylinderGeometry(.55,1.5,4.6,10),lam(0x46424a),x,2.3,z,1,1,1,hall);orb(.85,.95,.8,x,5,z,0x46424a);add(ball,lit(0x0a080c),x,4.9,z+.55,.45,.55,.3,hall);box(1.2,.5,.6,x,3.3,z+.9,0x58525c);block(x-1.4,x+1.4,z-1.2,z+1.2)}
+statue(520);statue(882);
+const sigil=paint(256,384,g=>{g.fillStyle='#4a0c16';g.beginPath();g.moveTo(0,0);g.lineTo(256,0);g.lineTo(256,310);g.lineTo(128,384);g.lineTo(0,310);g.fill();g.strokeStyle='#d03848';g.lineWidth=12;g.beginPath();g.arc(128,130,62,-.6,3.75);g.stroke();g.fillStyle='#d03848';g.beginPath();g.moveTo(128,70);g.lineTo(142,190);g.lineTo(128,300);g.lineTo(114,190);g.fill();g.beginPath();g.arc(128,130,14,0,7);g.fill()});
+board(6,7,0,5,Z(45),0,sigil);for(const px of[392,1012])board(2.2,4.4,X(px),3.6,Z(150),0,sigil);for(const px of[158,1244])board(1.9,3.6,X(px),3.2,Z(88),0,sigil);for(const px of[115,1285])board(2.2,3.6,X(px),3,Z(520),0,sigil);for(const px of[490,912])board(2.4,4,X(px),2.6,Z(935),Math.PI,sigil);
+// carpets and the ritual circle
+const carpet=paint(128,256,g=>{g.fillStyle='#4e0e18';g.fillRect(0,0,128,256);g.strokeStyle='#90202e';g.lineWidth=5;g.strokeRect(8,8,112,240);g.beginPath();for(let i=0;i<8;i++){g.moveTo(64,128);const r=i%2?22:46;g.lineTo(64+Math.cos(i*.785)*r,128+Math.sin(i*.785)*r)}g.stroke()});
+flat(4,6,0,.03,Z(350),carpet);flat(4,9.2,0,.03,Z(862),carpet);for(const[px,py]of[[186,265],[1215,265],[172,765],[1228,765]])flat(4,5,X(px),.03,Z(py),carpet);
+// round carpet: the symbol of Pluto, with a sword
+const rug=paint(512,512,g=>{g.translate(256,256);const dot=(r,c)=>{g.fillStyle=c;g.beginPath();g.arc(0,0,r,0,7);g.fill()},shape=(c,p)=>{g.fillStyle=c;g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.fill()};
+dot(252,'#c9a45c');dot(240,'#4e0e18');dot(214,'#c9a45c');dot(208,'#5c101c');
+// Pluto: a small world held in a half circle, standing on a cross
+g.strokeStyle='#f0d890';g.lineWidth=22;g.lineCap='round';g.beginPath();g.arc(0,-75,95,0,Math.PI);g.stroke();g.beginPath();g.arc(0,-92,44,0,7);g.stroke();g.beginPath();g.moveTo(0,20);g.lineTo(0,165);g.moveTo(-70,100);g.lineTo(70,100);g.stroke();
+// the sword, laid across it
+g.rotate(.7854);shape('#e8eef8',[[0,-200],[17,-165],[17,85],[-17,85],[-17,-165]]);shape('#98a8c0',[[0,-200],[0,85],[-17,85],[-17,-165]]);shape('#f0d890',[[-70,80],[70,80],[62,102],[-62,102]]);shape('#3a2418',[[-13,102],[13,102],[13,165],[-13,165]]);g.translate(0,178);dot(19,'#f0d890')});
+const circle=flat(15,15,0,.05,Z(585),rug);
+const flames=[];
+function candle(px,py,n=3){const x=X(px),z=Z(py);box(1.1,1,1.1,x,.5,z,0x4a444e);for(let i=0;i<n;i++){const a=i*2.1;cyl(.08,.45,x+Math.cos(a)*.22,1.22,z+Math.sin(a)*.22,0xa01828);flames.push(add(ball,lit(0xff5860),x+Math.cos(a)*.22,1.55,z+Math.sin(a)*.22,.09,.17,.09,hall))}block(x-.55,x+.55,z-.55,z+.55)}
+for(const[x,y]of[[338,362],[453,235],[597,182],[806,182],[947,235],[1063,362],[322,682],[1078,682],[553,848],[848,848],[590,945],[812,945],[148,158],[1250,158],[200,602],[1200,602],[47,800],[1353,800]])candle(x,y);
+for(const[px,py]of[[527,455],[875,455],[527,705],[875,705]]){const x=X(px),z=Z(py);cyl(1.2,.4,x,.2,z,0x5a545e);cyl(.6,1.8,x,1.2,z,0x4a444e);cyl(.95,.45,x,2.2,z,0x66606a);const f=add(ball,lit(0xff3848),x,2.7,z,.55,.5,.55,hall);flames.push(f);block(x-1,x+1,z-1,z+1)}
+for(const px of[434,968])for(const py of[395,880])B(px-18,py-24,px+18,py+24,.9,0x3a343e);for(const px of[418,983])for(const py of[567,755])B(px-18,py-24,px+18,py+24,.9,0x3a343e);
+// side rooms: shelves, tables, globes, stairs
+for(const m of[0,1]){const P=p=>m?1402-p:p,R3=(a,b,c,d,h,col)=>m?B(1402-c,b,1402-a,d,h,col):B(a,b,c,d,h,col);R3(68,75,118,215,2.6,0x3a2420);R3(38,840,68,930,2.2,0x3a2420);R3(85,195,115,295,1,0x35303a);R3(85,745,125,825,1,0x35303a);
+for(let i=0;i<5;i++)box(.12,.6,.5,X(P(120)),1.2+(i%2)*.7,Z(90+i*26),[0x80303a,0x405070,0x706040][i%3]);const gx=X(P(83)),gz=Z(690);cyl(.12,1.8,gx,.9,gz,0x8a6a30);const g=add(new T.TorusGeometry(.6,.05,6,24),lit(0xc09040),gx,2.1,gz,1,1,1,hall);add(ball,lit(0x705020),gx,2.1,gz,.2,.2,.2,hall);block(gx-.4,gx+.4,gz-.4,gz+.4)}
+B(172,590,228,635,1,0x4a3028);B(1173,590,1230,635,1,0x4a3028);
+for(let i=0;i<4;i++)B(640,985+i*14,765,999+i*14,.3-i*.06,0x5a545e,false);
+B(420,1035,490,1112,3,0x2a262e);B(912,1035,982,1112,3,0x2a262e);
+for(const[px,py]of[[0,0],[-9,9],[9,9]]){const l=new T.PointLight(0xff2838,.9,16);l.position.set(px,3.5,py);hall.add(l)}
+// ---------- the black robes ----------
+function robe(x,z,k=1,p=hall){const g=group(x,0,z,p);g.scale.set(k,k,k);add(new T.CylinderGeometry(.28,.72,2.2,10),lam(0x16101e),0,1.1,0,1,1,1,g);orb(.38,.42,.38,0,2.45,0,0x100a18,g);add(ball,lit(0x000000),0,2.43,.24,.24,.27,.17,g);for(const s of[-1,1]){add(ball,lit(0xff1828),s*.09,2.48,.41,.05,.035,.03,g);const a=box(.18,.95,.2,s*.44,1.55,0,0x1c1428,g);a.rotation.z=s*.2;g['arm'+s]=a}box(.5,.1,.08,0,2.02,.3,0x80101c,g);return g}
+const face=(g,x,z)=>g.rotation.y=Math.atan2(x-g.position.x,z-g.position.z);
+const leader=robe(0,-7,1.75);box(1.1,.12,.12,0,2.85,.1,0xc02838,leader);for(const x of[-.35,0,.35])add(cone,lam(0xc02838),x,3,.05,.09,.32,.09,leader);
+const ring=[[-6,-4],[-4.5,-5.5],[4.5,-5.5],[6,-4],[-7,0],[7,0],[-6,4],[6,4],[-3.5,6],[3.5,6]].map(([x,z])=>robe(x,z));ring.forEach(g=>face(g,0,2));
+// your lawyer
+function lady(p){const g=group(0,0,0,p);add(new T.CylinderGeometry(.3,.75,1.7,14),lam(0xf6f6ff),0,.85,0,1,1,1,g);add(new T.CylinderGeometry(.3,.26,.75,14),lam(0xf6f6ff),0,2.05,0,1,1,1,g);orb(.33,.4,.32,0,2.75,0,0xd8d6e8,g);orb(.39,.37,.34,0,2.87,-.09,0xf4f4fc,g);box(.7,1.5,.2,0,2.07,-.26,0xf4f4fc,g);for(const k of[-1,1]){orb(.075,.035,.035,k*.12,2.77,.3,0x3a3a68,g);box(.19,.95,.21,k*.42,1.9,0,0xf6f6ff,g).rotation.z=k*.12}return g}
+const her=lady(hall);her.position.set(2.3,0,-.5);face(her,leader.position.x,leader.position.z);
+// ---------- the five powers ----------
+const fx=group(0,0,0,hall),bits=[];for(let i=0;i<40;i++){const b=add(ball,lit(0xffffff),0,0,0,.1,.1,.1,fx);b.visible=false;bits.push(b)}
+const POW={water:0x40b0ff,land:0xa87838,fire:0xff6018,wind:0xc8ffe8,paralyze:0xb050ff};let power=null,powerT=0;
+function cast(k){power=k;powerT=0;bits.forEach(b=>{b.material=lit(POW[k]);b.visible=true})}
+function powers(dt){if(!power)return;powerT+=dt;bits.forEach((b,i)=>{const a=i*.7+powerT*(power==='wind'?7:2.5),u=(i/40+powerT*.6)%1;let r=1.5,y=u*4,s=.12;
+if(power==='water'){r=1+u;y=2.2+Math.sin(u*6.28)*1.4}if(power==='land'){r=.6+(i%5)*.45;y=Math.min(1,powerT)*((i%4)*.35+.2);s=.25}if(power==='fire'){r=(1-u)*1.3;y=u*4.5;s=.22*(1-u)+.05}if(power==='wind'){r=.4+u*2;s=.07}if(power==='paralyze'){r=1.6;y=(i%8)*.45;s=.1}
+b.position.set(Math.cos(a)*r,y,-2.5+Math.sin(a)*r);b.scale.set(s,s,s)});if(powerT>7)endPower()}
+function endPower(){power=null;bits.forEach(b=>b.visible=false)}
+// ---------- workshop corner: blueprint, food, beds, restroom ----------
+const bx=X(186),bz=Z(265);box(3.2,1,2.2,bx,.5,bz,0x4a3028);block(bx-1.6,bx+1.6,bz-1.1,bz+1.1);
+const bp=document.createElement('canvas');bp.width=512;bp.height=352;const bg=bp.getContext('2d'),bpTex=new T.CanvasTexture(bp);flat(3,2.06,bx,1.02,bz,bpTex);
+function blueprint(n){bg.fillStyle='#103868';bg.fillRect(0,0,512,352);bg.strokeStyle='#2860a0';bg.lineWidth=1;for(let i=0;i<=512;i+=32){bg.beginPath();bg.moveTo(i,0);bg.lineTo(i,352);bg.moveTo(0,i);bg.lineTo(512,i);bg.stroke()}
+bg.strokeStyle='#e8f4ff';bg.fillStyle='#e8f4ff';bg.lineWidth=5;bg.font='bold 30px monospace';bg.fillText('PLUTO TANK  MK-1',20,40);
+if(n>0){bg.strokeRect(90,200,300,70);for(let i=0;i<5;i++){bg.beginPath();bg.arc(120+i*60,290,24,0,7);bg.stroke()}bg.fillText('HULL',100,245)}if(n>1){bg.strokeRect(170,130,150,70);bg.strokeRect(320,150,150,24);bg.fillText('CANNON',330,135)}if(n>2){bg.beginPath();bg.arc(240,90,30,0,7);bg.stroke();bg.beginPath();bg.moveTo(240,60);bg.lineTo(240,130);bg.stroke();bg.fillText('LIGHT BEAM  2s',285,90)}bpTex.needsUpdate=true}blueprint(0);
+const dx=X(1215),dz=Z(265);box(4,1,2,dx,.5,dz,0x4a3028);block(dx-2,dx+2,dz-1,dz+1);for(let i=0;i<4;i++){const x=dx-1.5+i;cyl(.32,.06,x,1.04,dz,0xe8e0d0);orb(.22,.16,.22,x,1.18,dz,[0xc87830,0x70a838,0xd8b060,0xa83828][i]);cyl(.1,.3,x+.3,1.15,dz+.5,0x60b0e0)}
+for(let i=0;i<3;i++){const x=X(120+i*50),z=Z(765);box(1,.35,2.4,x,.18,z,0x60202c);box(.9,.2,.5,x,.45,z-.9,0xd8d0c8)}
+const wc=[X(1228),Z(800)];box(2.6,3.4,.3,wc[0],1.7,wc[1],0x3a2a22);board(1.8,.7,wc[0],2.6,wc[1]+.2,0,paint(256,96,g=>{g.fillStyle='#f0e8d8';g.fillRect(0,0,256,96);g.fillStyle='#201810';g.font='bold 40px system-ui';g.textAlign='center';g.fillText('RESTROOM',128,62)}));
+// ---------- outside: the ice land ----------
+const I=(w,h,d,x,y,z,c)=>box(w,h,d,x,y,z,c,ice),IG=(w,h,d,x,y,z,c)=>glow(w,h,d,x,y,z,c,ice);
+I(160,.2,160,0,-.1,0,0xb8d8ec);for(let i=0;i<46;i++){const a=i*2.4,r=68+(i*7)%18,h=8+(i*5)%20;add(cone,lam(i%2?0xd8f0ff:0x98c0e0),Math.cos(a)*r,h/2,Math.sin(a)*r,5+(i%4)*2,h,5+(i%4)*2,ice)}
+const starGeo=[];for(let i=0;i<300;i++){const a=i*2.39,e=.08+((i*37)%100)/100*1.4;starGeo.push(add(ball,lit(i%9?0xffffff:0xffe0a0),Math.cos(a)*Math.cos(e)*90,Math.sin(e)*90,Math.sin(a)*Math.cos(e)*90,.18,.18,.18,ice))}
+add(ball,lit(0xfff4d0),-14,34,-70,2.4,2.4,2.4,ice);
+function tank(x,z){const g=group(x,0,z,ice),b=(w,h,d,a,y,c,col)=>box(w,h,d,a,y,c,col,g);for(const s of[-1,1]){b(.8,1,4.2,s*1.3,.5,0,0x1c1a24);for(let i=0;i<5;i++)add(rod,lam(0x58525c),s*1.72,.5,-1.6+i*.8,.34,.1,.34,g).rotation.z=Math.PI/2}
+b(2.4,.9,3.8,0,1.15,0,0x3a3048);b(2.3,.1,3.7,0,1.66,0,0x80101c);const turret=group(0,2.1,.2,g);box(1.7,.8,1.9,0,0,0,0x463a58,turret);box(.35,.35,2.6,0,.05,-2,0x2a2434,turret);add(ball,lit(0xb050ff),0,.05,-3.35,.26,.26,.26,turret);add(ball,lit(0xd8a0ff),0,.6,.3,.3,.3,.3,turret);g.turret=turret;g.scale.set(3,3,3);return g}
+const tanks=[[-13,-16],[-24,-36],[0,-16],[24,-36],[13,-16]].map(([x,z])=>tank(x,z));
+const crew=[[-7,-2],[-3.2,-3],[3.2,-3],[7,-2],[-9,1],[9,1]].map(([x,z])=>{const g=robe(x,z,1,ice);face(g,0,6);return g});
+const lord=robe(-2.2,1,1.75,ice);face(lord,0,6);const her2=lady(ice);her2.position.set(2.3,0,1.5);face(her2,lord.position.x,lord.position.z);
+const dummies=[-10,0,10].map(x=>{const g=group(x,0,-52,ice);g.scale.set(2.6,2.6,2.6);add(new T.DodecahedronGeometry(1.6),lam(0x584878),0,1.8,0,1,1,1,g);add(ball,lit(0xff2030),-.5,2.2,1.4,.2,.14,.1,g);add(ball,lit(0xff2030),.5,2.2,1.4,.2,.14,.1,g);return g});
+const beamM=add(cube,lit(0xc070ff),0,0,0,1,1,1,ice),shell=add(ball,lit(0xff8020),0,0,0,1,1,1,ice),blast=add(ball,new T.MeshBasicMaterial({color:0xffb040,transparent:true,opacity:.6}),0,0,0,1,1,1,ice);beamM.visible=shell.visible=blast.visible=false;
+// ---------- talking and camera ----------
+let mode='talk',yaw=0,pitch=0,offX=0,offY=0,curY=0,curP=0,t=0,last=performance.now(),near=false,opened=0,eye=[0,.6,4],aim=[0,8,1],drawn=0;
+const pos={x:0,z:3},keys={};
+function ui(who,text,buttons){$('sub').hidden=false;$('who').textContent=who;$('line').textContent=text;$('btns').textContent='';opened=performance.now();
+for(const[l,f]of buttons){const b=document.createElement('button');b.textContent=l;b.onclick=()=>{if(performance.now()-opened>300)f()};$('btns').append(b)}}
+let outside=false;
+const HEAD={L:()=>outside?[-2.2,3.6,1]:[0,3.7,-7],H:()=>outside?[2.3,2.5,1.5]:[2.3,2.5,-.5],Y:null};
+const NAME={L:'LEADER OF THE BLACK ROBES',H:'YOUR LAWYER',Y:'YOU',S:''};
+function view(e,a){eye=e;aim=a;offX=offY=0}
+function talk(list,then){let i=0;const n=()=>{if(i>=list.length){$('sub').hidden=true;return then()}const[w,text,f]=list[i++];if(HEAD[w]){aim=HEAD[w]();offX=offY=0}if(f)f();
+ui(NAME[w],w==='L'||w==='H'?'Translated: '+text:text,[['Next',n]])};n()}
+function fade(f){mode='talk';$('sub').hidden=true;$('fade').style.opacity=1;setTimeout(()=>{f();$('fade').style.opacity=0},900)}
+// ---------- the story ----------
+function meet(){view([0,2.5,3],HEAD.L());talk([
+['L','Forgive us for the sudden abduction.'],
+['L','We are the Revolutionaries of Plutonium.'],
+['L','We are here to bring a sword to the government.'],
+['Y','Okay, wait, but why? Are you upset with the government about something?'],
+['L','Upset? Haha! I am raging with emotion!',()=>{flash=1}],
+['L','Your government has a dark side. Even the commander does not know it. Only certain soldiers... and the king.'],
+['L','I want you to travel to Ancient Truman, the great land where the monsters live. Our existence will soon vanish.'],
+['H','A long time ago, I heard stories about Ancient Truman. I thought they were only told to scare children.'],
+['L','We will give our remaining Life Force to you, and turn it into power.',()=>cast('paralyze')],
+['Y','Wait, wait, hold up! Are you crazy?! So you want to die?! Nahh, there must be another way to fight those things.',endPower],
+['Y','What types of power do you have?'],
+['L','Water.',()=>cast('water')],['L','Land.',()=>cast('land')],['L','Fire.',()=>cast('fire')],['L','Wind.',()=>cast('wind')],['L','And paralysis. That one, you already met.',()=>cast('paralyze')],
+['Y','Woah!',endPower],
+['H','Woah? They froze my legs hours ago and you say woah. ...Fine. The fire one was pretty.'],
+['Y','What if we create guns and grenades using magic?'],
+['L','Okay, but we already have guns and grenades. What are you talking about?'],
+['Y','I am talking about creating another level of guns and grenades.'],
+['L','I think that would be possible... but we have no idea how.'],
+['Y','Do not worry. I have an idea.']],()=>{view([bx,3.4,bz+3],[bx,1,bz]);fade(()=>{outside=false;walkMode()})})}
+let flash=0;
+function walkMode(){mode='walk';pos.x=-14;pos.z=-7;yaw=Math.atan2(-(bx-pos.x),-(bz-pos.z));pitch=-.2;$('stick').hidden=false;$('sub').hidden=true;$('hud').hidden=false;$('hud').textContent='DAY 1  |  Walk to the blueprint table'}
+function draft(){mode='talk';$('stick').hidden=$('act').hidden=true;drop();view([bx,4,bz+1.6],[bx,.6,bz+.3]);const parts=['Draw the hull','Draw the big cannon','Draw the light beam core'];
+const step=()=>{if(drawn<3)return ui('BLUEPRINT',drawn?'Good. Next part.':'A big tank. Where do you start?',[[parts[drawn],()=>{blueprint(++drawn);step()}]]);
+ui('BLUEPRINT','Light beam: it can paralyze, but it needs 2 seconds to cool down after every shot.',[['Show them',days]])};step()}
+const card=(e,a,title,text,then)=>fade(()=>{view(e,a);$('hud').textContent=title;setTimeout(()=>ui(title,text,[['Next',then]]),700)});
+function days(){card([0,7,-3],[bx,1,bz],'DAY 1','The black robes gather around the blueprint and build the first frame. Sparks, hammering, and a little fire magic.',()=>{
+card([dx,3.2,dz+4.5],[dx,1,dz],'DAY 1: SUPPER','Eat and drink. Your lawyer takes the biggest plate and says it is for "legal reasons".',()=>{
+card([wc[0],2.6,wc[1]+5],[wc[0],2,wc[1]],'DAY 1: RESTROOM','A long line. Even revolutionaries need the restroom. The leader waits for his turn like everyone else.',()=>{
+card([X(170),4,Z(765)+6],[X(170),.3,Z(765)],'DAY 1: SLEEP','Everyone sleeps. Ten pairs of red eyes close, one pair at a time.',()=>fade(goIce))})})})}
+function goIce(){outside=true;hall.visible=false;ice.visible=true;S.background.set(0x060a1c);hemi.intensity=1;$('hud').textContent='THE ICE LAND';view([0,3.5,16],[0,5,-16]);
+talk([['S','Outside, on the ice: five giant tanks, ready. For us, and for the other black robes.'],['H','You drew that on paper yesterday. Now it is bigger than my whole office.'],['L','Show us that it works.',()=>{view([0,3,12],[0,9,-16])}]],range)}
+let cool=0,hits=0,shot=null;
+function range(){mode='range';view([0,14,-3],[0,3,-44]);$('hud').textContent='TEST FIRE  |  Targets hit: '+hits+'/3';
+ui('YOUR TANK',hits<3?'Beam paralyzes a frost beast. It needs 2 seconds to cool.':'All three are frozen stiff. It works!',hits<3?[['\u26a1 Fire light beam',()=>fire('beam')],['\ud83d\udca3 Magic grenade',()=>fire('grenade')]]:[['Climb down',thanks]])}
+function fire(kind){if(shot||(kind==='beam'&&cool>0))return;const d=dummies[hits],tk=tanks[2];tk.turret.rotation.y=Math.atan2(-(d.position.x-tk.position.x),-(d.position.z-tk.position.z));shot={kind,t:0,d};if(kind==='beam')cool=2}
+function rangeStep(dt){cool=Math.max(0,cool-dt);const b=$('btns').children[0];if(hits<3&&b)b.textContent=cool>0?'\u23f3 Cooling '+Math.ceil(cool)+'s':'\u26a1 Fire light beam';
+if(!shot)return;shot.t+=dt;const p=shot.d.position,ry=tanks[2].turret.rotation.y,a=[-Math.sin(ry)*10,6.45,-15.4-Math.cos(ry)*10],e=[p.x,4.7,p.z];
+if(shot.kind==='beam'){beamM.visible=shot.t<.35;beamM.position.set((a[0]+e[0])/2,(a[1]+e[1])/2,(a[2]+e[2])/2);beamM.lookAt(e[0],e[1],e[2]);const w=1+Math.random()*.5;beamM.scale.set(w,w,Math.hypot(e[0]-a[0],e[1]-a[1],e[2]-a[2]))}
+else{const u=Math.min(1,shot.t/.7);shell.visible=u<1;shell.position.set(a[0]+(e[0]-a[0])*u,a[1]+(e[1]-a[1])*u+Math.sin(u*3.14)*9,a[2]+(e[2]-a[2])*u);if(u>=1){blast.visible=shot.t<1.1;blast.position.set(e[0],e[1],e[2]);const s=3+(shot.t-.7)*16;blast.scale.set(s,s,s)}}
+if(shot.t>1.2){shot.d.children[0].material=lam(shot.kind==='beam'?0xb060ff:0x302830);shot=null;beamM.visible=shell.visible=blast.visible=false;hits++;range()}}
+function thanks(){view([0,2.5,7],HEAD.L());talk([
+['L','Thank you.',()=>{[...crew,lord].forEach(g=>g.rotation.x=.3)}],
+['L','Forgive us for passing this burden to you. We thought you are good vessels because you are human.',()=>{[...crew,lord].forEach(g=>g.rotation.x=0)}],
+['L','We always knew you are superior to us.'],
+['Y','Ahh, that is an exaggeration. We are superior at some things on our own, it is a matter of individuality.'],
+['Y','But still, we are equal under the same stars. We are all God\'s creatures after all.'],
+['H','...Under the same stars.',()=>view([0,2.5,7],[0,30,-30])]],stars)}
+function stars(){mode='stars';$('hud').hidden=true;view([0,2.5,7],[0,30,-34]);ui('','Then they all looked up at the stars.',[['Look around the sky',()=>{$('sub').hidden=true;setTimeout(()=>ui('','Tomorrow, they ride for Ancient Truman.',[['Ride out \u27a4',()=>{location.href='pluto19.html#19'}]]),9000)}]])}
+// ---------- walking and touch ----------
+function blocked(x,z){if(Math.abs(x)>27||z<-19||z>21)return true;return solid.some(([a,b,c,d])=>x>a-.35&&x<b+.35&&z>c-.35&&z<d+.35)}
+const stick=$('stick'),knob=$('knob');let sid=null,sx=0,sy=0,drag=null;
+function push(e){const r=stick.getBoundingClientRect();sx=(e.clientX-r.left-r.width/2)/45;sy=(e.clientY-r.top-r.height/2)/45;const m=Math.max(1,Math.hypot(sx,sy));sx/=m;sy/=m;knob.style.transform=`translate(${sx*40}px,${sy*40}px)`}
+function drop(){sid=null;sx=sy=0;knob.style.transform=''}
+stick.onpointerdown=e=>{sid=e.pointerId;stick.setPointerCapture(sid);push(e)};stick.onpointermove=e=>{if(e.pointerId===sid)push(e)};stick.onpointerup=stick.onpointercancel=drop;
+const el=R.domElement;el.onpointerdown=e=>{drag={id:e.pointerId,x:e.clientX,y:e.clientY};el.setPointerCapture(e.pointerId)};el.onpointerup=el.onpointercancel=()=>drag=null;
+el.onpointermove=e=>{if(!drag||e.pointerId!==drag.id)return;const dx=(e.clientX-drag.x)*.006,dy=(e.clientY-drag.y)*.004;drag.x=e.clientX;drag.y=e.clientY;if(mode==='walk'){yaw-=dx;pitch=Math.max(-.7,Math.min(.7,pitch-dy))}else{offX-=dx;offY=Math.max(-.6,Math.min(.8,offY-dy))}};
+onkeydown=e=>keys[e.code]=1;onkeyup=e=>keys[e.code]=0;
+$('act').onpointerup=()=>{if(mode==='walk'&&near)draft()};
+function walk(dt){const c=v=>Math.max(-1,Math.min(1,v));const f=c((keys.KeyW||keys.ArrowUp||0)-(keys.KeyS||keys.ArrowDown||0)-sy),r=c((keys.KeyD||0)-(keys.KeyA||0)+sx);yaw+=((keys.ArrowLeft||0)-(keys.ArrowRight||0))*2*dt;
+const x=pos.x+(-Math.sin(yaw)*f+Math.cos(yaw)*r)*5*dt,z=pos.z+(-Math.cos(yaw)*f-Math.sin(yaw)*r)*5*dt;if(!blocked(x,pos.z))pos.x=x;if(!blocked(pos.x,z))pos.z=z;near=Math.hypot(pos.x-bx,pos.z-bz)<3.6;$('act').hidden=!near;$('act').textContent='\u270f\ufe0f Draw the blueprint'}
+function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;
+flames.forEach((f,i)=>f.scale.y=f.scale.x*(1.3+Math.sin(t*9+i)*.3));powers(dt);
+ring.forEach((g,i)=>g.position.y=Math.sin(t*1.5+i)*.04);
+if(mode==='walk')walk(dt);if(mode==='range')rangeStep(dt);
+flash=Math.max(0,flash-dt);const shake=flash*.06*Math.sin(t*50);
+if(mode==='walk'){C.position.set(pos.x,2.5,pos.z);C.rotation.set(pitch,yaw,0,'YXZ')}
+else if(mode==='map'){const d=Math.max(46,30/(Math.tan(37.5*Math.PI/180)*Math.min(C.aspect,1.4)));C.position.set(0,d,d*.22);C.lookAt(0,0,0)}
+else{const k=Math.min(1,dt*3),dx2=aim[0]-eye[0],dy=aim[1]-eye[1],dz2=aim[2]-eye[2];let gy=Math.atan2(-dx2,-dz2);const gp=Math.atan2(dy,Math.hypot(dx2,dz2))-.06;while(gy-curY>Math.PI)gy-=6.283;while(gy-curY<-Math.PI)gy+=6.283;curY+=(gy-curY)*k;curP+=(gp-curP)*k;C.position.set(eye[0]+shake,eye[1],eye[2]);C.rotation.set(curP+offY,curY+offX,0,'YXZ')}
+R.render(S,C)}
+requestAnimationFrame(loop);
+// wake up on the floor, then stand
+curP=1.2;aim=[0,8,1];
+setTimeout(()=>{$('fade').style.opacity=0;talk([['S','...Where... are we?'],['H','You are awake. Do not move fast. We have company.']],()=>{view([0,2.5,3],HEAD.L());mode='map';ui('THE BLACK ROBES\u2019 HIDEOUT','They were brought to the leader of the black robes. He is far bigger than the rest.',[['Stand up',()=>{mode='talk';meet()}]])})},800);
+</script></body></html>
