@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pluto: The King's Offer</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#eef4ff;font:14px monospace;touch-action:none;user-select:none;-webkit-user-select:none}canvas{display:block}
+button{font:bold 14px monospace;color:#eef4ff;background:#1a2748e6;border:3px solid #8fb4e8;border-radius:4px;padding:10px 16px;margin:3px}
+#sub{position:fixed;left:10px;right:10px;bottom:calc(14px + env(safe-area-inset-bottom));max-width:420px;margin:auto;background:#fff;color:#111;border:4px solid #111;border-radius:22px;padding:12px;text-align:center;box-shadow:5px 5px 0 #0008}
+#sub b{display:block;margin-bottom:5px}#sub p{margin:0 0 8px;font-size:16px;line-height:1.4}
+#hud{position:fixed;top:calc(8px + env(safe-area-inset-top));left:8px;right:8px;text-align:center;background:#060a18d0;border:3px solid #8fb4e8;padding:8px;pointer-events:none}
+#sfx{position:fixed;top:15%;left:0;right:0;text-align:center;font:900 italic 40px system-ui;color:#ff5a8a;-webkit-text-stroke:1px #fff;text-shadow:3px 3px 0 #000;pointer-events:none}
+#cut{position:fixed;left:-4%;width:108%;top:22%;border-top:5px solid #111;border-bottom:5px solid #111;transform:rotate(-3deg);pointer-events:none}
+#tint,#fade{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .5s}#tint{background:radial-gradient(circle,#ff9ac000 25%,#ff6aa0 100%)}#fade{background:#000}
+#stick{position:fixed;left:18px;bottom:calc(28px + env(safe-area-inset-bottom));width:120px;height:120px;border-radius:50%;border:3px solid #8fb4e8;background:#060a1880;touch-action:none}
+#helmet{position:fixed;inset:0;pointer-events:none;border:10px solid #c8d4e8;border-radius:34px;box-shadow:inset 0 0 50px 14px #02040cb0,inset 0 0 0 3px #5a6a90}
+#helmet span{position:absolute;top:calc(62px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);white-space:nowrap;font-size:11px;color:#8dffd0;background:#060a18c0;padding:3px 8px;border-radius:8px}
+#knob{position:absolute;left:34px;top:34px;width:52px;height:52px;border-radius:50%;background:#8fb4e8;pointer-events:none}
+#act{position:fixed;right:14px;bottom:calc(60px + env(safe-area-inset-bottom))}[hidden]{display:none!important}</style></head><body>
+<div id="helmet" hidden><span>SUIT SEALED · AIR 98%</span></div><div id="tint"></div><canvas id="cut" width="420" height="130" hidden></canvas><div id="sfx"></div><div id="hud" hidden></div>
+<div id="sub" hidden><b id="who"></b><p id="line"></p><div id="btns"></div></div>
+<div id="stick" hidden><div id="knob"></div></div><button id="act" hidden></button><button id="skip" style="position:fixed;top:calc(8px + env(safe-area-inset-top));right:8px">Skip talk ⏭</button><div id="fade"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+// if anything breaks, say so on screen instead of just going dark
+onerror=(m,src,line)=>{const e=$('hud');e.hidden=false;e.textContent='ERROR line '+line+': '+m;$('fade').style.opacity=0};
+if(!window.THREE){$('sub').hidden=false;$('line').textContent='3D library failed to load. Check your connection and reload.'}
+const T=THREE,R=new T.WebGLRenderer({antialias:false});R.setPixelRatio(1);R.setSize(innerWidth,innerHeight);document.body.prepend(R.domElement);
+const S=new T.Scene(),C=new T.PerspectiveCamera(75,innerWidth/innerHeight,.05,250);S.add(C);
+S.background=new T.Color(0x08080c);
+onresize=()=>{C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix();R.setSize(innerWidth,innerHeight)};
+S.add(new T.HemisphereLight(0xfff4e4,0x50404a,.95));
+const mats={},lam=c=>mats[c]||(mats[c]=new T.MeshLambertMaterial({color:c})),lit=c=>new T.MeshBasicMaterial({color:c});
+const cube=new T.BoxGeometry(1,1,1),ball=new T.SphereGeometry(1,10,8),rod=new T.CylinderGeometry(1,1,1,10);
+function add(g,m,x,y,z,w=1,h=1,d=1,p=S){const o=new T.Mesh(g,m);o.position.set(x,y,z);o.scale.set(w,h,d);p.add(o);return o}
+const group=(x,y,z,p=S)=>{const g=new T.Group();g.position.set(x,y,z);p.add(g);return g};
+const hall=group(0,0,0),city=group(0,0,0);city.visible=false;
+const box=(w,h,d,x,y,z,c,p=hall)=>add(cube,lam(c),x,y,z,w,h,d,p),orb=(w,h,d,x,y,z,c,p=hall)=>add(ball,lam(c),x,y,z,w,h,d,p),cyl=(r,h,x,y,z,c,p=hall)=>add(rod,lam(c),x,y,z,r,h,r,p);
+// ---------- throne hall, same layout as the picture (40 pixels = 1 step) ----------
+const X=px=>(px-768)/40,Z=py=>(py-512)/40;
+// rectangle given in picture pixels
+const rect=(x1,y1,x2,y2,y,h,c)=>box((x2-x1)/40,h,(y2-y1)/40,X((x1+x2)/2),y,Z((y1+y2)/2),c);
+const fc=document.createElement('canvas');fc.width=fc.height=64;{const g=fc.getContext('2d');g.fillStyle='#b6aba6';g.fillRect(0,0,64,64);g.fillStyle='#aa9e99';g.fillRect(0,0,32,32);g.fillRect(32,32,32,32);g.strokeStyle='#8c807c';g.lineWidth=2;for(const a of[0,32,64]){g.strokeRect(a,-2,0,68);g.strokeRect(-2,a,68,0)}}
+const ft=new T.CanvasTexture(fc);ft.wrapS=ft.wrapT=T.RepeatWrapping;ft.repeat.set(18,12);
+add(cube,new T.MeshLambertMaterial({map:ft}),0,-.2,0,36,.4,25,hall);
+// outer walls and grey side ledges
+rect(40,0,1496,20,3,6,0x77717a);for(const x of[18,1518])rect(x,90,x+22,940,3,6,0x77717a);
+rect(40,940,690,962,1,2,0x6a656e);rect(846,940,1496,962,1,2,0x6a656e);
+for(const[a,b]of[[140,160],[1378,1398]])rect(a,330,b,724,.04,.04,0x6a6670);for(const y of[328,722])rect(140,y,1398,y+10,.03,.04,0x6a6670);
+for(const[x,y]of[[768,373],[768,667]]){const d=box(1.9,.04,1.9,X(x),.03,Z(y),0x6a6670);d.rotation.y=Math.PI/4;const e=box(1.1,.04,1.1,X(x),.05,Z(y),0xc4bab4);e.rotation.y=Math.PI/4}
+// red carpets: table, side doors, entrance
+rect(272,422,1264,606,.04,.05,0xc08030);rect(284,434,1252,594,.07,.05,0x7a1820);
+for(const[a,b]of[[40,104],[1432,1496]])rect(a,450,b,578,.05,.06,0x8a1c24);
+rect(690,766,846,1024,.04,.05,0xc08030);rect(702,772,834,1024,.07,.05,0x8a1c24);
+// throne steps
+for(let i=0;i<5;i++){const y1=316-i*34,h=.22*(i+1);rect(626,y1-34,910,y1,h/2,h,0x9a928e);rect(680,y1-34,856,y1+1,h/2+.02,h+.02,0x8a1c24)}
+rect(626,14,910,146,.55,1.1,0x9a928e);rect(680,140,856,146,.56,1.12,0x8a1c24);
+const throne=group(X(768),1.1,Z(110));box(1.7,.6,1.4,0,.5,0,0x8a1c24,throne);box(1.6,2.6,.3,0,2,-.65,0xc8962c,throne);box(1.2,2.1,.1,0,2,-.48,0x8a1c24,throne);
+for(const s of[-1,1]){box(.25,1.1,1.4,s*.85,.75,0,0xc8962c,throne);orb(.18,.18,.18,s*.75,3.4,-.65,0xe8b848,throne)}
+// candelabra
+function candles(x,y,z,p=hall){const g=group(x,y,z,p);cyl(.06,1.4,0,.7,0,0xc8962c,g);box(.9,.07,.07,0,1.4,0,0xc8962c,g);for(const k of[-.4,0,.4]){cyl(.06,.35,k,1.6,0,0xf4ecd8,g);add(ball,lit(0xffd060),k,1.86,0,.07,.12,.07,g)}return g}
+for(const x of[650,886])candles(X(x),1.1,Z(180));
+// windows, banners, side tables
+const crest=(x,y,z,ry)=>{const g=group(x,y,z);g.rotation.y=ry;box(1.4,3,.08,0,0,0,0xc8962c,g);box(1.24,2.86,.1,0,0,.01,0x22336a,g);box(.14,1.2,.14,0,.1,.05,0xe0b84a,g);for(const s of[-1,1]){box(.12,.6,.14,s*.25,.25,.05,0xe0b84a,g).rotation.z=-s*.6}box(.7,.12,.14,0,-.25,.05,0xe0b84a,g)};
+for(const x of[404,668,868,1132])crest(X(x),3.6,Z(30),0);
+for(const x of[314,494,1038,1218]){add(cube,lit(0xfdf8ec),X(x),3.4,Z(24),1.6,3,.1,hall);box(.1,3,.14,X(x),3.4,Z(26),0x77717a);for(const y of[2.6,3.6,4.4])box(1.6,.08,.14,X(x),y,Z(26),0x77717a)}
+for(const x of[323,495,1040,1212]){rect(x-54,153,x+54,200,.5,1,0x5a3420);rect(x-56,150,x+56,203,1.05,.1,0x7a4a2a);for(const k of[-30,0,30]){orb(.16,.2,.16,X(x+k),1.3,Z(172),0x5a8a40);orb(.11,.11,.11,X(x+k),1.52,Z(172),0xf4ecd8)}}
+for(const y of[320,680]){crest(X(46),3,Z(y),Math.PI/2);crest(X(1490),3,Z(y),-Math.PI/2)}
+// big columns by the throne, four pillars in the hall
+for(const x of[590,946]){cyl(.7,6,X(x),3,Z(100),0xb0a8a4);box(1.8,.3,1.8,X(x),.15,Z(100),0x8a827e)}
+const pillars=[[240,340],[240,710],[1296,340],[1296,710]];
+for(const[x,y]of pillars){box(1.4,.4,1.4,X(x),.2,Z(y),0x8a827e);cyl(.48,3,X(x),1.9,Z(y),0xb0a8a4);box(1.3,.5,1.3,X(x),3.65,Z(y),0x6a6468)}
+// plants
+function plant(x,z,p=hall){cyl(.28,.5,x,.25,z,0xc8c0b8,p);orb(.5,.55,.5,x,.95,z,0x3a7a34,p)}
+for(const[x,y]of[[588,220],[946,220],[134,790],[1402,790]])plant(X(x),Z(y));
+// statues with spears, lower walls, crates
+for(const x of[595,940]){box(1.4,.6,1.2,X(x),.3,Z(970),0x8a827e);const g=group(X(x),.6,Z(960));for(const s of[-1,1])box(.28,.9,.3,s*.2,.45,0,0x6a6c74,g);box(.8,1,.45,0,1.4,0,0x7a7c86,g);orb(.32,.34,.32,0,2.2,0,0x7a7c86,g);cyl(.05,3.4,x<768?-.65:.65,1.7,.1,0x9a9ca4,g)}
+for(const x of[350,495,1035,1184])candles(X(x),0,Z(925));for(const x of[424,1112])crest(X(x),2,Z(938),Math.PI);
+for(const x of[140,170,1296,1336,1366,1396])box(.7,.7,.7,X(x),.35,Z(x<700?205:x<1340?180:200),0x6a4426);
+// long table and its chairs
+rect(350,460,1185,548,1.15,.14,0x6a3c1c);rect(358,480,1177,534,1.23,.03,0x8a1c24);for(const x of[362,560,768,976,1172])for(const y of[468,540])box(.22,1.1,.22,X(x),.55,Z(y),0x4a2810);
+function chair(x,z,ry){const g=group(x,0,z);g.rotation.y=ry;box(.9,.14,.8,0,.75,0,0x8a1c24,g);box(.9,1.2,.14,0,1.4,-.42,0x5a3420,g);box(.66,.9,.06,0,1.4,-.34,0x8a1c24,g);for(const a of[-.35,.35])for(const b of[-.3,.3])box(.1,.7,.1,a,.35,b,0x4a2810,g)}
+for(const x of[416,487,558,628,698,768,838,908,978,1048,1119]){chair(X(x),Z(440),0);chair(X(x),Z(578),Math.PI)}
+chair(X(328),Z(504),Math.PI/2);chair(X(1208),Z(504),-Math.PI/2);
+for(const x of[556,978]){const g=candles(X(x),1.24,Z(510));g.scale.set(.6,.6,.6)}
+for(let i=0;i<26;i++){orb(.28,.16,.28,(i%9-4)*.28,1.38,-.35+(i%3)*.22,0x3a7a34);if(i%2)orb(.15,.13,.15,(i%7-3)*.3,1.55,-.3+(i%3)*.18,0xf8f2e4)}
+// his place: salad, glass of water, sauce bottle, meat
+const plate=(x,z,c,n)=>{cyl(.36,.05,x,1.27,z,0xf4eee0);for(let i=0;i<n;i++)orb(.14,.09,.14,x+Math.cos(i*2.4)*.17,1.35,z+Math.sin(i*2.4)*.17,c)};
+plate(-.7,.55,0x5aa040,7);plate(.9,.55,0xc88a38,3);plate(-2.4,.3,0xb070d0,5);plate(2.5,.3,0xe09040,5);
+add(rod,new T.MeshLambertMaterial({color:0xd8f0ff,transparent:true,opacity:.6}),.45,1.5,.7,.13,.46,.13,hall);cyl(.11,.6,1.45,1.55,.55,0x3a1c10);cyl(.06,.16,1.45,1.93,.55,0xf0c020);cyl(.03,.12,1.45,2.06,.55,0xd02020);
+add(cube,lit(0xc8dcff),0,2.3,12.9,3.8,4.6,.1,hall);for(const x of[-2.1,2.1])box(.4,5,.5,x,2.5,12.8,0x8a827e);box(4.6,.5,.5,0,4.9,12.8,0x8a827e);
+const roof=box(36,.3,25,0,6.2,0,0x8a828c);roof.visible=false;
+// ---------- people ----------
+function woman(hair,dress,x,z,ry,p=hall){const g=group(x,0,z,p);g.rotation.y=ry;
+add(new T.CylinderGeometry(.3,.75,1.7,10),lam(dress),0,.85,0,1,1,1,g);add(new T.CylinderGeometry(.3,.26,.75,10),lam(dress),0,2.05,0,1,1,1,g);
+const head=group(0,2.75,0,g);orb(.33,.4,.32,0,0,0,0xd8d6e8,head);orb(.39,.37,.34,0,.12,-.09,hair,head);box(.7,1.5,.2,0,-.68,-.26,hair,head);
+const arms=[];for(const s of[-1,1]){box(.14,1.3,.15,s*.35,-.52,.06,hair,head);box(.035,.55,.035,s*.23,.65,-.05,0x6a6880,head).rotation.z=-s*.45;orb(.05,.05,.05,s*.36,.9,-.05,0xc8aa68,head);
+orb(.075,.03,.035,s*.12,.02,.3,0x3a3a68,head);const a=box(.19,.95,.21,s*.42,1.9,0,dress,g);a.rotation.z=s*.12;arms.push(a)}
+box(.14,.04,.04,0,-.17,.31,0xb05070,head);g.head=head;g.arms=arms;return g}
+const her=woman(0xf4f4fc,0xf6f6ff,-1.6,-2.5,.5);
+const pink=woman(0xf07ab0,0xb8d890,1.75,1.75,-2.2);pink.position.y=-.6;
+const gold=woman(0xe8b830,0x7a50c0,-1.75,1.75,2.4);gold.position.y=-.6;
+const blue=woman(0x4a8cf0,0x2a8a8a,0,3.3,Math.PI);
+const red=woman(0xc83a38,0x303a70,-4.2,-2.6,.8),dark=woman(0x2a2438,0xc86a30,4.2,-2.6,-.8);
+// the king, same figure as on the control room screen in part 11
+const king=group(1.4,-.5,-2.3);for(const s of[-1,1]){box(.3,.9,.3,s*.18,.45,0,0x2a2448,king);box(.22,.85,.25,s*.52,1.4,0,0x2a2448,king)}
+box(.75,.9,.4,0,1.35,0,0x2a2448,king);box(.55,.55,.55,0,2.1,0,0x14142a,king);box(1.3,1.9,.12,0,1.1,-.3,0x17142e,king);add(cube,lit(0x40ff90),0,2.15,.29,.22,.14,.04,king);
+box(.65,.15,.65,0,2.45,0,0xe0b84a,king);for(const x of[-.25,0,.25])box(.12,.3,.12,x,2.65,.25,0xe0b84a,king);
+// ---------- the noodle bowl, held by both of them, like the video ----------
+const bowl=group(0,-.2,-.65,C);bowl.visible=false;bowl.scale.set(.75,.75,.75);
+add(new T.CylinderGeometry(.19,.11,.15,14),lam(0xd8c8a8),0,0,0,1,1,1,bowl);cyl(.165,.02,0,.078,0,0xc89850,bowl);cyl(.21,.025,0,-.09,0,0xe8dcc0,bowl);
+add(new T.TorusGeometry(.045,.012,6,14),lit(0xb03028),0,.005,.16,1,1,1,bowl);
+for(const s of[-1,1]){box(.09,.05,.17,s*.2,-.09,.07,0xe0ac84,bowl);box(.09,.05,.3,s*.27,-.14,.25,0x50525c,bowl)}// your hands
+box(.07,.045,.16,.13,-.12,-.07,0xd8d6e8,bowl);box(.07,.04,.14,.2,.19,-.08,0xd8d6e8,bowl);// hers
+const sticks=group(.05,.16,0,bowl);for(const s of[-1,1])box(.012,.012,.45,s*.018,.04,-.14,0x5a3420,sticks).rotation.x=-.35;
+for(let i=0;i<4;i++)box(.012,.22,.012,-.025+i*.017,-.09,.04,0xf4ecc8,sticks);
+// ---------- massage hands on your shoulders ----------
+const hands=group(0,0,0,C);hands.visible=false;for(const s of[-1,1]){const h=group(s*.22,-.3,-.75,hands);box(.17,.09,.2,0,0,0,0xd8d6e8,h);for(let i=0;i<4;i++)box(.035,.04,.12,-.06+i*.04,.02,-.14,0xd8d6e8,h)}
+// ---------- outside: Pluto, like the picture ----------
+const dim=new T.DirectionalLight(0xffc890,.75);dim.position.set(-6,3,-10);city.add(dim);
+const clamp01=v=>Math.max(0,Math.min(1,v)),smooth=(a,b,v)=>{const q=clamp01((v-a)/(b-a));return q*q*(3-2*q)};
+const noise=(x,z)=>Math.sin(x*.31+z*.17)*Math.cos(z*.23-x*.11)+.5*Math.sin(x*.9-z*.7);
+function height(x,z){const out=Math.max(smooth(46,62,Math.abs(x)),smooth(70,90,-z),smooth(52,66,z));let h=out*(noise(x,z)*1.6+1);
+const cx=(x+52)/16,cz=(z+45)/34;h+=24*Math.exp(-(cx*cx*cx*cx+cz*cz))*(1+noise(x*2.3,z*2.3)*.2);// cliff on the left
+h+=26*smooth(65,140,-z)*smooth(-20,35,x);return h}// rising ground for the heart
+{const g=new T.PlaneGeometry(320,320,110,110);g.rotateX(-Math.PI/2);const m=g.toNonIndexed(),a=m.attributes.position,col=[],c=new T.Color();
+const ice=new T.Color(0xb9bccb),rust=new T.Color(0x6a2a22),cream=new T.Color(0xe8d2b4),dark=new T.Color(0x565266);
+for(let i=0;i<a.count;i+=3){const x=(a.getX(i)+a.getX(i+1)+a.getX(i+2))/3,z=(a.getZ(i)+a.getZ(i+1)+a.getZ(i+2))/3;
+for(let k=i;k<i+3;k++)a.setY(k,height(a.getX(k),a.getZ(k))-.02);
+c.copy(ice);if(noise(x*.6+9,z*.6)>.75)c.lerp(rust,.7);else if(noise(x*.35,z*.35+4)<-.6)c.lerp(dark,.6);
+const u=(x-48)/24,v=(-z-108)/24,heart=Math.pow(u*u+v*v-1,3)-u*u*v*v*v;if(heart<0)c.copy(cream);else if(heart<.4)c.lerp(rust,.7);
+c.multiplyScalar(.9+Math.random()*.14);for(let k=0;k<3;k++)col.push(c.r,c.g,c.b)}
+m.setAttribute('color',new T.Float32BufferAttribute(col,3));m.computeVertexNormals();add(m,new T.MeshLambertMaterial({vertexColors:true}),0,0,0,1,1,1,city)}
+// frosted rocks
+{const g=new T.DodecahedronGeometry(1,0),dummy=new T.Object3D();
+for(const[color,n,small]of[[0x8a8694,130,0],[0x6a3a34,70,0],[0xc8c8d8,90,1]]){const mesh=new T.InstancedMesh(g,lam(color),n);
+for(let i=0;i<n;i++){let x,z,sz;if(small){x=(Math.random()-.5)*36;z=(Math.random()-.5)*44;if(Math.abs(x)<3)x+=x<0?-3:3;sz=.08+Math.random()*.16}
+else{do{x=(Math.random()-.5)*200;z=60-Math.random()*180}while(Math.abs(x)<44&&z>-74&&z<52);sz=.5+Math.random()*Math.random()*4}
+dummy.position.set(x,height(x,z),z);dummy.scale.set(sz,sz*(.5+Math.random()*.6),sz*(.7+Math.random()*.6));dummy.rotation.set(Math.random(),Math.random()*6,Math.random());dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix)}
+mesh.frustumCulled=false;city.add(mesh)}}
+// black sky, stars, low warm sun
+{const a=[];for(let i=0;i<800;i++){const u=Math.random()*6.283,v=Math.random()*.95+.04,r=220;a.push(Math.cos(u)*Math.sqrt(1-v*v)*r,v*r,Math.sin(u)*Math.sqrt(1-v*v)*r)}
+const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(a,3));city.add(new T.Points(g,new T.PointsMaterial({color:0xdde4ff,size:1.5,sizeAttenuation:false})));
+const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),q=x.createRadialGradient(64,64,0,64,64,64);q.addColorStop(0,'#fff');q.addColorStop(.1,'#fff0c8');q.addColorStop(.25,'rgba(255,180,110,.5)');q.addColorStop(1,'rgba(255,150,90,0)');x.fillStyle=q;x.fillRect(0,0,128,128);
+const sun=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthWrite:false,transparent:true}));sun.position.set(-48,55,-190);sun.scale.set(64,64,1);city.add(sun)}
+// paved streets with glowing edges
+const slab=(w,d,x,z,c,y)=>box(w,.1,d,x,y,z,c,city);
+slab(5,46,0,-2,0x6e6a7c,.02);slab(28,4,0,-6,0x6e6a7c,.03);for(const x of[-2.6,2.6]){add(cube,lit(0x60d0ff),x,.09,-2,.1,.04,46,city);for(let z=-20;z<=18;z+=6){box(.12,2.6,.12,x*1.15,1.3,z,0x3a3a50,city);add(ball,lit(0xffe0a0),x*1.15,2.7,z,.18,.18,.18,city)}}
+function sign(text,x,y,z,ry,color,w=4){const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');g.fillStyle='#10122a';g.fillRect(0,0,256,64);g.strokeStyle=color;g.lineWidth=6;g.strokeRect(3,3,250,58);g.fillStyle='#fff';g.font='bold 30px monospace';g.textAlign='center';g.textBaseline='middle';g.fillText(text,128,34);
+const o=add(new T.PlaneGeometry(w,w/4),new T.MeshBasicMaterial({map:new T.CanvasTexture(c),side:2}),x,y,z,1,1,1,city);o.rotation.y=ry}
+// dome houses with doors and lit windows
+function house(x,z,c){const s=x<0?1:-1;cyl(2.1,2.4,x,1.2,z,c,city);add(ball,lam(0x8a8cb0),x,2.4,z,2.1,1.5,2.1,city);box(.3,1.5,.9,x+s*2,.75,z,0x3a2430,city);
+for(const k of[-1.2,1.2]){box(.2,.8,.8,x+s*1.75,1.5,z+k,0x3a3a50,city);add(cube,lit(0xffd880),x+s*1.86,1.5,z+k,.05,.6,.6,city)}cyl(.05,1.2,x,4.3,z,0x3a3a50,city);add(ball,lit(0xff6060),x,4.95,z,.12,.12,.12,city)}
+for(let i=0;i<7;i++){house(-17.5,-22+i*7,i%2?0xd8d4e4:0xc4ccdc);house(17.5,-22+i*7,i%2?0xc4ccdc:0xe4d8d0)}
+// food shop and clothes shop
+function shopHouse(x,z,c,name,color){const s=x<0?1:-1;box(4,3.6,5,x,1.8,z,c,city);box(4.4,.3,5.4,x,3.75,z,0x3a3a50,city);
+add(cube,lit(0xfff0c8),x+s*2.01,1.4,z,.05,1.8,3.6,city);box(.9,.15,4.4,x+s*2.4,2.6,z,color,city);box(.7,.9,3.6,x+s*2.35,.45,z,0x8a5a30,city);sign(name,x+s*2.1,3.15,z,s*Math.PI/2,'#'+color.toString(16).padStart(6,'0'),3.4)}
+shopHouse(-9,-2.5,0xe0c8a8,'FOOD SHOP',0xe06030);shopHouse(9,-2.5,0xc8c0e0,'CLOTHES',0x8050d0);
+for(let i=0;i<9;i++)orb(.2,.18,.2,-6.65,1.05,-3.9+i*.35,i%3?0x78c850:0xb070d0,city);
+for(let i=0;i<5;i++){box(.08,.9,.55,6.65,1.55,-3.9+i*.7,[0x3060c0,0xc03060,0x30a080,0xe0b030,0x8050d0][i],city)}
+// light garden
+for(let i=0;i<14;i++){const x=-9+(i%5)*1.3,z=-14+(i/5|0)*1.6;plant(x,z,city);add(ball,lit(i%2?0x80ffc0:0xc090ff),x+.3,1.4,z,.1,.1,.1,city)}
+add(ball,lit(0xffb040),-6,3.6,-13,.5,.5,.5,city);box(7.5,.3,.3,-6.4,.15,-9.6,0x8a8694,city);sign('LIGHT GARDEN',-6.4,4.8,-14.6,0,'#80ffc0');
+// market stalls
+for(const x of[6,9]){box(2,1,1.2,x,.5,-12,0x8a5a30,city);box(2.4,.15,1.8,x,2.8,-12,x>7?0xd04870:0x40a8a0,city);for(const k of[-1,1])box(.1,2.3,.1,x+k,1.6,-12.6,0x5a3420,city);for(let i=0;i<5;i++)orb(.18,.18,.18,x-.6+i*.3,1.15,-11.8,i%2?0x78c850:0xb070d0,city)}
+sign('MARKET',7.5,3.8,-12.6,0,'#ff80a0');
+// healing house and the memory light
+box(5,3.4,4,-8,1.7,3,0xf4f4f8,city);add(cube,lit(0x40e0a0),-5.45,2.9,3,.06,.8,.25,city);add(cube,lit(0x40e0a0),-5.45,2.9,3,.06,.25,.8,city);sign('HEALING HOUSE',-5.4,4,3,Math.PI/2,'#40e0a0',3.6);
+box(2.4,.6,2.4,8,.3,3,0x8a827e,city);cyl(.5,3.4,8,2.3,3,0xb0a8a4,city);add(ball,lit(0x60d0ff),8,4.6,3,.8,.8,.8,city);
+// flying cars
+const cars=[];for(let i=0;i<12;i++){const g=group(-60+i*11,7+(i%4)*2.4,-6-(i%6)*5,city),c=[0xd03848,0x3878d0,0xe8b830,0xe8e8f0][i%4],dir=i%2?1:-1;
+box(2.4,.5,1.1,0,0,0,c,g);box(1.2,.45,.95,-dir*.2,.45,0,0x88c8e8,g);for(const k of[-.8,.8])box(.6,.14,1.7,k,-.2,0,0x2a2a3a,g);
+add(cube,lit(0xfff8c0),dir*1.22,0,0,.08,.2,.8,g);add(cube,lit(0xff5030),-dir*1.22,0,0,.08,.2,.8,g);cars.push({g,v:dir*(4+i%3*2)})}
+function folk(x,z,c,s){const g=group(x,0,z,city);g.scale.set(s,s,s);box(.5,.9,.35,0,.45,0,0x2e4a34,g);box(.75,.9,.45,0,1.35,0,c,g);box(.6,.55,.55,0,2.1,0,0x4fd04a,g);for(const k of[-.15,.15])box(.12,.06,.04,k,2.14,.28,0x000000,g);for(const k of[-.2,.2]){box(.06,.3,.06,k,2.5,0,0x4fd04a,g);box(.12,.12,.12,k,2.68,0,0x4fd04a,g)}return g}
+folk(-7,-10,0x7a50c0,1);folk(-4.5,-11.5,0x2a8a8a,.9);folk(5.4,-10.6,0xc86a30,1);folk(10,-10.6,0x303a70,1);folk(-4,4,0xf4f4f8,1);folk(-4.4,1.6,0x7a50c0,.95);folk(6,1,0x2a8a8a,1);folk(10,5,0xc86a30,.9);
+folk(-8,-2.5,0xe06030,1);folk(8,-2.5,0x8050d0,1);
+// ---------- the big city (instanced: hundreds of buildings, only a few draw calls) ----------
+const dm=new T.Object3D();
+function many(geo,mat,list){const m=new T.InstancedMesh(geo,mat,list.length);list.forEach(([x,y,z,w,h,d,ry],i)=>{dm.position.set(x,y,z);dm.scale.set(w,h,d);dm.rotation.set(0,ry||0,0);dm.updateMatrix();m.setMatrixAt(i,dm.matrix)});m.frustumCulled=false;city.add(m);return m}
+function facade(wall,glow,cols,rows,door){const c=document.createElement('canvas');c.width=64;c.height=128;const g=c.getContext('2d');g.fillStyle=wall;g.fillRect(0,0,64,128);
+for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){g.fillStyle=(i*7+j*5)%4?glow:'#1c2038';g.fillRect(i*64/cols+4,j*(door?80:128)/rows+5,64/cols-8,(door?80:128)/rows-9)}
+if(door){g.fillStyle='#3a2430';g.fillRect(24,86,16,42)}return new T.CanvasTexture(c)}
+{const towers=[[],[],[]],caps=[],masts=[],tips=[],homes=[[],[],[]],roofs=[[],[],[]];
+const tower=(x,z,h,w)=>{const i=towers.reduce((n,a)=>n+a.length,0);towers[i%3].push([x,h/2,z,w,h,w]);caps.push([x,h+.25,z,w*.65,.5,w*.65]);if(i%3===0){masts.push([x,h+1.6,z,.1,2.4,.1]);tips.push([x,h+2.9,z,.16,.16,.16])}};
+let n=0;const rnd=(a,b)=>a+((n=(n*73+41)%997)/997)*(b-a);
+// north skyline, kept lower where the sun and the heart are
+for(const z of[-37,-45,-54,-64])for(let x=-30;x<=36;x+=5.4){const a=Math.atan2(x,8-z),open=Math.abs(a+.23)<.09||(a>.23&&a<.5);tower(x+rnd(-1,1),z+rnd(-2,2),open?rnd(3,6):rnd(8,z<-50?24:17),rnd(2.6,3.8))}
+// east, west and south blocks
+for(const x of[-30,-25,25,31,38])for(let z=-28;z<=40;z+=6.5)tower(x+rnd(-1,1),z+rnd(-1.5,1.5),rnd(6,17),rnd(2.8,4));
+for(const z of[28,35,43])for(let x=-19;x<=19;x+=5.6)tower(x+rnd(-1,1),z+rnd(-1,1),rnd(5,16),rnd(2.8,3.8));
+// houses
+const home=(x,z,ry)=>{const i=homes.reduce((n,a)=>n+a.length,0),h=rnd(2.4,3.6);homes[i%3].push([x,h/2,z,3,h,3,ry]);roofs[(i+1)%3].push([x,h+.7,z,2.4,1.4,2.4,Math.PI/4])};
+for(let z=-30;z<=22;z+=4.4){home(-22,z,Math.PI/2);home(22,z,-Math.PI/2)}
+for(let x=-16;x<=16;x+=4.4){home(x,18,Math.PI);if(Math.abs(x)>3)home(x,22.6,Math.PI)}
+for(const x of[-11.6,11.6])for(const z of[8,12.6])home(x,z,x<0?Math.PI/2:-Math.PI/2);
+[['#4a5078','#ffd880'],['#3a3c5c','#70d8ff'],['#6a5070','#fff0b0']].forEach(([w,g],i)=>many(cube,new T.MeshBasicMaterial({map:facade(w,g,4,8)}),towers[i]));
+many(cube,lam(0x8a90b0),caps);many(cube,lam(0x8a90b0),masts);many(ball,lit(0xff5050),tips);
+['#d8d4e4','#c4ccdc','#e4d8d0'].forEach((w,i)=>many(cube,new T.MeshLambertMaterial({map:facade(w,'#ffd880',3,2,true)}),homes[i]));
+const cone=new T.ConeGeometry(1,1,4);[0x8a4050,0x4a5a8a,0x3a6a6a].forEach((c,i)=>many(cone,lam(c),roofs[i]))}
+// second cross street, zebra crossings and traffic lights
+slab(28,4,0,8,0x6e6a7c,.03);
+for(const z of[-9,-3,5,11])for(let x=-2;x<=2;x+=.8)box(.45,.02,1.1,x,.1,z,0xe8e8f0,city);
+const stopM=[lit(0x400808),lit(0x403408),lit(0x083010)],goM=[lit(0x400808),lit(0x403408),lit(0x083010)];
+for(const z of[-6,8])for(const[sx,sz]of[[-1,-1],[1,-1],[-1,1],[1,1]]){const x=sx*3.1,zz=z+sz*2.4,set=sx*sz>0?stopM:goM;cyl(.09,3.4,x,1.7,zz,0x2a2a36,city);box(.45,1.25,.45,x,3.85,zz,0x181820,city);set.forEach((m,i)=>add(cube,m,x,4.25-i*.4,zz,.5,.26,.5,city))}
+// people strolling
+const walkers=[];for(let i=0;i<22;i++){const across=i>=15,c=[0x7a50c0,0x2a8a8a,0xc86a30,0x303a70,0xc03060,0x3060c0,0x30a080,0xf4f4f8][i%8];
+const g=folk(0,0,c,.8+(i%4)*.06);g.position.set(across?-12+(i-15)*3.6:(i%2?1:-1)*(3.6+(i%3)*.55),0,across?(i%2?-7.2:9.2):-18+i*2.5);walkers.push({g,across,dir:i%3?1:-1,v:.45+(i%5)*.11,p:i})}
+let clock=0;
+function life(dt){clock+=dt;
+for(const c of cars){const p=c.g.position;p.x+=c.v*dt;if(Math.abs(p.x)>65)p.x=-Math.sign(c.v)*65}
+for(const w of walkers){const p=w.g.position,k=w.across?'x':'z';p[k]+=w.dir*w.v*dt;if(w.across?Math.abs(p.x)>12:(p.z>15||p.z<-18)){p[k]=Math.max(w.across?-12:-18,Math.min(w.across?12:15,p[k]));w.dir*=-1}
+w.g.rotation.y=w.across?w.dir*Math.PI/2:(w.dir>0?0:Math.PI);p.y=Math.abs(Math.sin(clock*4*w.v+w.p))*.05}
+const s=clock%12,a=s<5?2:s<6?1:0,b=s<6?0:s<11?2:1,on=[0xff3030,0xffd030,0x30ff70],off=[0x400808,0x403408,0x083010];
+stopM.forEach((m,i)=>m.color.setHex(i===a?on[i]:off[i]));goM.forEach((m,i)=>m.color.setHex(i===b?on[i]:off[i]))}
+// ---------- manhwa cut-in: eyes strip ----------
+function cutin(kind){const c=$('cut');c.hidden=!kind;if(!kind)return;const g=c.getContext('2d'),angry=kind==='angry';
+g.fillStyle=angry?'#2a0a18':'#dff0ff';g.fillRect(0,0,420,130);g.strokeStyle=angry?'#ff4a6a':'#8ab0d8';g.lineWidth=2;
+for(let i=0;i<40;i++){g.beginPath();g.moveTo(i*11,0);g.lineTo(i*11+(i-20)*2,angry?22+(i%4)*7:14+(i%3)*5);g.stroke()}
+g.fillStyle=angry?'#d8d6e8':'#e0ac84';g.fillRect(60,30,300,100);
+for(const s of[-1,1]){const x=210+s*72;g.fillStyle='#fff';g.beginPath();g.ellipse(x,82,34,angry?10:24,0,0,7);g.fill();g.fillStyle=angry?'#3a3a90':'#3a2418';g.beginPath();g.arc(x,82,angry?9:6,0,7);g.fill();
+g.strokeStyle='#111';g.lineWidth=7;g.beginPath();g.moveTo(x-s*38,angry?70:46);g.lineTo(x+s*36,angry?48:52);g.stroke()}
+if(angry){g.strokeStyle='#ff2a4a';g.lineWidth=6;for(const[a,b]of[[1,1],[-1,1],[1,-1],[-1,-1]]){g.beginPath();g.moveTo(352+a*26,36+b*7);g.lineTo(352+a*7,36+b*7);g.lineTo(352+a*7,36+b*26);g.stroke()}}
+else{g.fillStyle='#4ab0ff';for(const[x,y]of[[350,48],[74,66]]){g.beginPath();g.moveTo(x,y-16);g.quadraticCurveTo(x+16,y+12,x,y+12);g.quadraticCurveTo(x-16,y+12,x,y-16);g.fill()}}}
+// ---------- camera ----------
+const eye=new T.Vector3(0,2.3,1.9),SEAT=[0,2.3,1.9];
+const LOOK={HER:[-1.6,2.5,-2.5],KING:[1.4,1.75,-2.3],THRONE:[0,3,Z(110)],PINK:[1.75,2,1.75],GOLD:[-1.75,2,1.75],BLUE:[0,2.4,3.3],RED:[-4.2,2.4,-2.6],DARK:[4.2,2.4,-2.6],FEED:[.2,2,.75],TABLE:[0,1.3,0],HALL:[0,2,-8]};
+let aim=LOOK.HALL,overhead=true,mode='talk',yaw=0,pitch=0,offX=0,offY=0,t=0,phase=0,kingGo=false,rub=false;
+// ---------- talking ----------
+const N={S:['','#555'],Y:['YOU','#1a4ab0'],H:['YOUR LAWYER','#0a7a50'],K:['KING','#a06000'],P:['PINK-HAIRED LADY','#c02a70'],G:['GOLD-HAIRED LADY','#8a6800'],B:['BLUE-HAIRED LADY','#1a5ac0'],R:['RED-HAIRED LADY','#b02020'],D:['DARK-HAIRED LADY','#5a3a90'],U:['GUARD','#2a7a20'],F:['LOCAL','#2a7a20']};
+const sfx=s=>$('sfx').textContent=s||'';
+function ui(who,text,buttons){$('sub').hidden=false;$('who').textContent=N[who][0];$('who').style.color=N[who][1];$('line').textContent=text;$('btns').textContent='';
+for(const[l,f]of buttons){const b=document.createElement('button');b.textContent=l;b.onclick=f;$('btns').append(b)}}
+// line: [speaker, text, look, sound, action]
+function talk(list,then){let i=0;const n=()=>{sfx();cutin();if(i>=list.length){$('sub').hidden=true;return then()}
+const[w,text,look,sound,fx]=list[i++];if(look){aim=LOOK[look]||look;offX=offY=0}sfx(sound);if(fx)fx();
+ui(w,w==='Y'||w==='S'||text[0]==='('?text:'Translated: '+text,[['Next',n]])};n()}
+// ---------- scenes ----------
+function feedOn(){overhead=false;bowl.visible=true;sticks.visible=true;phase=1;pink.position.set(.3,-.6,.75);pink.rotation.y=-.3}
+function kiss(){phase=3;$('tint').style.opacity=1}
+function feedOff(){phase=0;bowl.visible=false;pink.position.set(1.75,-.6,1.75);pink.rotation.y=-2.2;$('tint').style.opacity=0}
+const massage=on=>()=>{rub=on;hands.visible=on};
+function banquet(){talk([
+['S','Before you finish your meal, a guard knocks. “The king summons you both to the great hall.”','HALL'],
+['S','The royal banquet.','TABLE','',()=>overhead=false],
+['K','My honoured guest! Sit, sit. Yesterday’s prisoner is today’s friend.','KING'],
+['H','(low) Careful. When he smiles this much, he wants something.','HER'],
+['K','Allow me to introduce my companions. They will look after you tonight.','KING'],
+['G','So this is the human. He looks softer than I expected.','GOLD','...glance'],
+['Y','(She has my lawyer’s face. Only the hair is gold.)','GOLD'],
+['R','We are all at your service.','RED'],['D','All of us.','DARK'],
+['B','Your shoulders are so stiff. Let me.','BLUE','SQUEEZE',massage(true)],
+['Y','Whoa, hey... okay. That is actually nice.','HER','KNEAD, KNEAD'],
+['H','...','HER','',massage(false)],
+['P','You must be hungry. Here, hold the bowl with me. It’s hot.','FEED','',feedOn],
+['P','Wait. Blow first.','FEED','FUU~',()=>phase=2],
+['Y','Fuu... fuu...','FEED','FUU~'],
+['S','You lean in for the noodles, and she kisses you instead.','FEED','CHU!',kiss],
+['Y','?!','FEED','BA-DUMP',()=>{phase=4;$('tint').style.opacity=0;sticks.visible=false}],
+['P','Hehe! Your face! Look at your face!','FEED','HA HA'],
+['Y','(laughing) You... you can’t just do that!','FEED','HA HA'],
+['H','You look like you’re having fun.','HER','',()=>{feedOff();cutin('angry')}],
+['Y','(Uh oh.) Hey... ahh... you look like you’re angry.','HER','GULP',()=>cutin('nervous')],
+['H','Angry? Why would I be angry? I’m only your lawyer.','HER','SMILE...',()=>cutin('angry')],
+['Y','You’re stabbing that vegetable.','HER','STAB!'],
+['H','It was looking at me.','HER','STAB!'],
+['K','Now, to business. Iridium. Rhodium. Neodymium. Rare on your Earth, yes?','KING'],
+['K','On Pluto, we have vaults of them. Your people need these.','KING'],
+['K','Help me keep this planet safe, and a full ship of minerals is yours. My companions too, for company.','KING'],
+['H','(low) And if you refuse?','HER'],
+['K','Then I suppose the prison has missed you both.','KING','...']],answer)}
+function answer(){const then=r=>()=>talk([['Y',r[0],'KING'],['K',r[1],'KING'],
+['K','Think well. I will be on my throne.','KING','',()=>kingGo=true],
+['H','He’s gone. And your new friends are waiting.','HER'],
+['Y','I didn’t ask for them. I’d rather walk with you.','HER'],
+['H','...Hmph. Then walk. Come see my home before you decide whether to help save it.','HER','BA-DUMP',()=>cutin()],
+['S','Use the stick to walk and swipe to look. The way out is the long red carpet behind your chair.','HALL']],()=>explore('hall'));
+aim=LOOK.KING;ui('Y','What do you tell him?',[['“Peace first. Gifts later.”',then(['No bribes. Promise there is no war first, then we talk minerals.','Hmph. A human with a spine. How annoying.'])],
+['“I need to think.”',then(['My people could use those minerals. But I need time.','Time I can give. Not much of it.'])],
+['“Free her, too.”',then(['Whatever I do, she goes free. That is my first price.','For her? Interesting. Very interesting.'])]])}
+// ---------- walking ----------
+const pos={x:0,z:4.6},keys={},seen={};
+const PLACES={garden:[-6.5,-9,'the light garden',[['H','A warm lamp feeds this garden. Everyone takes turns looking after it.',[-6,2,-13]],['F','Take some brisls. No charge. You look thin.',[-7,2,-10]],['Y','She doesn’t even know me.',[-7,2,-10]]]],
+market:[7.5,-9,'the market',[['F','A human! Are you the one they were yelling about on the screen?',[5.4,2,-10.6]],['Y','Probably. Are you going to call the guards?',[5.4,2,-10.6]],['F','No. You look tired. Sit, have something warm.',[5.4,2,-10.6]]]],
+clinic:[-4.5,3,'the healing house',[['H','Anyone who is hurt walks in. Nobody pays.',[-8,2,3]],['Y','Even prisoners?',[-8,2,3]],['H','Even guards you shot. They’re recovering, by the way.',[-4,2,4]],['Y','...I’m glad.',[-4,2,4]]]],
+light:[7,4.4,'the memory light',[['H','One light for everyone we’ve lost. We were told we’re not a planet. So we take care of each other.',[8,3.5,3]],['Y','Humans did that. The planet thing.',[8,3.5,3]],['H','I know. Maybe you can be the one who says it differently.',[8,3.5,3]]]]};
+let where='hall',near='',skipped=false,credits=120;const bag={};
+const SHOPS={food:{at:[-5.6,-2.5],look:[-8,2.2,-2.5],name:'food shop',hello:'Welcome! Fresh today. Your suit has a feeding port, yes?',
+items:[['Ice fruit',10,'Cold, sweet, and it fizzes on your tongue.'],['Brisl skewer',15,'Smoky and soft. Better than prison food by a whole planet.'],['Hot root soup',25,'It warms you all the way down to your boots.']]},
+wear:{at:[5.6,-2.5],look:[8,2.2,-2.5],name:'clothes shop',hello:'A human! Everything fits over a suit. Probably.',
+items:[['Red scarf',25,'The shopkeeper wraps it around your suit. Your lawyer says it almost looks local.','#d03848'],['Blue city cloak',45,'You swing the cloak on. A passing child claps.','#3878d0'],['Hair ribbon for her',40,'She stares at it. Then she ties it in her hair and says nothing for a whole minute.']]}};
+let explained=false,hide=false;
+function money(then){hide=false;const m=aim[0]<0?-1:1;her.position.set(pos.x+m*1.6,0,pos.z-1.4);her.rotation.y=Math.atan2(pos.x-her.position.x,pos.z-her.position.z);const f=[her.position.x,2.6,her.position.z];
+talk([['H','Your first purchase. Let me explain what you just spent.',f],['H','One credit is one hour of warm light from the city reactor.',f],['H','People earn them by working, and give them away when a neighbor runs cold.',f],['Y','So I just traded hours of heating for that?',f],['H','Yes. Spend them on things that keep you warm. In any way.',f]],then)}
+function shop(id){const q=SHOPS[id];const menu=text=>{hide=true;aim=q.look;offX=offY=0;ui('F',text+' ('+credits+' credits)',[...q.items.filter(i=>!(bag[i[0]]&&id==='wear')).map(i=>[i[0]+' '+i[1],()=>buy(i)]),['Leave',()=>explore('city')]])};
+const buy=([name,cost,story,color])=>{if(credits<cost)return menu('Translated: Not enough credits for that.');credits-=cost;bag[name]=1;sfx('CHA-CHING!');
+if(color)$('helmet').style.borderColor=color;if(name==='Hair ribbon for her'){hide=false;her.position.set(pos.x+(aim[0]<0?-1.6:1.6),0,pos.z-1.4);box(.5,.16,.12,0,.45,.05,0xff4a7a,her.head);box(.12,.3,.1,.2,.3,.05,0xff4a7a,her.head);aim=[her.position.x,2.6,her.position.z]}
+ui('S',story,[['OK',()=>{sfx();if(explained)return menu('Translated: Anything else?');explained=true;money(()=>menu('Translated: Anything else?'))}]])};menu('Translated: '+q.hello)}
+function explore(w){hide=false;where=w;mode='walk';roof.visible=true;pitch=0;if(w==='hall'){yaw=Math.PI;pos.x=0;pos.z=4.6}$('skip').hidden=true;overhead=false;cutin();sfx();$('sub').hidden=true;$('stick').hidden=false;offX=offY=0;
+hall.visible=w==='hall';city.visible=w==='city';S.background=new T.Color(w==='city'?0x05030a:0x5a5266);$('helmet').hidden=w!=='city';
+if(her.parent!==S)S.add(her);hud()}
+function hud(){$('hud').hidden=false;$('hud').textContent=where==='hall'?'Walk out: the red carpet':'Places '+Object.keys(seen).length+'/4  |  '+credits+' credits'}
+function blocked(x,z){if(where==='city')return Math.abs(x)>13||z<-16||z>14||(x>-11.2&&x<-5.2&&z>.6&&z<5.4)||(Math.abs(x-8)<1.5&&Math.abs(z-3)<1.5)||(Math.abs(x)>9.4&&z>6)||(Math.abs(x)>6.2&&Math.abs(x)<11.2&&Math.abs(z+2.5)<2.7)||(x>4.6&&x<10.4&&Math.abs(z+12)<1);
+return Math.abs(x)>16.4||z<-7||z>12.2||(Math.abs(x)<10.8&&z>-2.4&&z<2.5)||pillars.some(([a,b])=>Math.hypot(x-X(a),z-Z(b))<1.1)||(z>10.4&&Math.abs(x)>1.8)}
+function walk(dt){const c=v=>Math.max(-1,Math.min(1,v));
+const f=c((keys.KeyW||keys.ArrowUp||0)-(keys.KeyS||keys.ArrowDown||0)-sy),r=c((keys.KeyD||0)-(keys.KeyA||0)+sx);
+yaw+=((keys.ArrowLeft||0)-(keys.ArrowRight||0))*2*dt;
+const x=pos.x+(-Math.sin(yaw)*f+Math.cos(yaw)*r)*4.5*dt,z=pos.z+(-Math.cos(yaw)*f-Math.sin(yaw)*r)*4.5*dt;if(!blocked(x,pos.z))pos.x=x;if(!blocked(pos.x,z))pos.z=z;
+// she walks a little ahead, at your side
+const tx=pos.x-Math.sin(yaw)*2.8+Math.cos(yaw)*.9,tz=pos.z-Math.cos(yaw)*2.8-Math.sin(yaw)*.9,h=her.position,k=Math.min(1,dt*3);
+h.x+=(tx-h.x)*k;h.z+=(tz-h.z)*k;h.y=0;her.rotation.y=Math.atan2(pos.x-h.x,pos.z-h.z);
+near='';if(where==='hall'){if(pos.z>10.2)return outside()}else for(const[id,p]of Object.entries(PLACES))if(!seen[id]&&Math.hypot(pos.x-p[0],pos.z-p[1])<3.2)near=id;
+if(where==='city'&&!near){for(const[id,q]of Object.entries(SHOPS))if(Math.hypot(pos.x-q.at[0],pos.z-q.at[1])<2.6)near=id;if(!near&&Object.keys(seen).length===4)near='end'}
+$('act').hidden=where==='city'&&!near;$('act').textContent=where==='hall'?'Go outside \u27a4':near==='end'?'Finish the tour \u27a4':SHOPS[near]?'Enter '+SHOPS[near].name:near?'Look at '+PLACES[near][2]:''}
+function stop(){mode='talk';$('stick').hidden=$('act').hidden=$('hud').hidden=true;drop();eye.set(pos.x,2.5,pos.z)}
+$('act').onpointerdown=()=>{if(mode!=='walk')return;if(where==='hall')return outside();if(!near)return;const id=near;stop();if(id==='end')return finale();if(SHOPS[id])return shop(id);
+talk(PLACES[id][3],()=>{seen[id]=1;explore('city')})};
+function outside(){stop();$('fade').style.opacity=1;setTimeout(()=>{pos.x=0;pos.z=11;yaw=0;pitch=0;her.position.set(.9,0,8);explore('city');mode='talk';$('stick').hidden=true;eye.set(0,2.5,11);$('fade').style.opacity=0;
+talk([['H','Welcome to the part of Pluto the king forgets about.',[.9,2.6,8]],['H','Keep your suit sealed. Our air would hurt you.',[.9,2.6,8]],['Y','Sealed. I can breathe fine. And... there are flying cars?!',[0,7,-20]],['H','Here. 120 credits. There is a food shop and a clothes shop.',[.9,2.6,8]],['H','Go and wander. There are four places you should see. I will not hover.',[.9,2.6,8]]],()=>explore('city'))},800)}
+function finale(){her.position.set(pos.x,0,pos.z-2.6);her.rotation.y=0;const face=[pos.x,2.6,pos.z-2.6];
+talk([['Y','I thought this place wanted me dead.',face],['H','Some of it did. Most of us just want to keep living.'],
+['Y','It’s not so bad here. Your civilization... it’s kind.'],['H','So you’ll help us?'],['Y','I’ll help them. The king can keep his bribe.'],
+['H','And his companions?','', '',()=>cutin('angry')],['Y','Him too. I mean them too. I mean no!','', 'GULP',()=>cutin('nervous')],
+['H','(almost smiling) Good answer. Barely.','', 'BA-DUMP'],
+['S','Far above the city, a new light moves across the sky. It is not one of Pluto’s moons.',[pos.x,9,pos.z-12],'...']],next14)}
+// same way part 9 moves on: jump by itself, with a button if it doesn't
+function next14(){$('fade').style.opacity=1;setTimeout(()=>{location.href='pluto14.html#14';setTimeout(()=>{const l=document.createElement('a');l.href='pluto14.html#14';l.textContent='Continue to part 14';
+l.style.cssText='position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:9;white-space:nowrap;background:#161c33;color:#fff;border:3px solid #8fb4e8;padding:14px 18px';document.body.append(l)},2000)},1100)}
+// ---------- touch ----------
+const stick=$('stick'),knob=$('knob');let sid=null,sx=0,sy=0,drag=null;
+function push(e){const r=stick.getBoundingClientRect();sx=(e.clientX-r.left-r.width/2)/45;sy=(e.clientY-r.overhead-r.height/2)/45;const m=Math.max(1,Math.hypot(sx,sy));sx/=m;sy/=m;knob.style.transform=`translate(${sx*40}px,${sy*40}px)`}
+function drop(){sid=null;sx=sy=0;knob.style.transform=''}
+stick.onpointerdown=e=>{sid=e.pointerId;stick.setPointerCapture(sid);push(e)};stick.onpointermove=e=>{if(e.pointerId===sid)push(e)};stick.onpointerup=stick.onpointercancel=drop;
+const el=R.domElement;el.onpointerdown=e=>{drag={id:e.pointerId,x:e.clientX,y:e.clientY};el.setPointerCapture(e.pointerId)};el.onpointerup=el.onpointercancel=()=>drag=null;
+el.onpointermove=e=>{if(!drag||e.pointerId!==drag.id)return;const dx=(e.clientX-drag.x)*.006,dy=(e.clientY-drag.y)*.004;drag.x=e.clientX;drag.y=e.clientY;
+if(mode==='walk'){yaw-=dx;pitch=Math.max(-.4,Math.min(.3,pitch-dy))}else{offX-=dx;offY=Math.max(-.7,Math.min(.7,offY-dy))}};
+onkeydown=e=>keys[e.code]=1;onkeyup=e=>keys[e.code]=0;
+// ---------- loop ----------
+let last=performance.now(),curY=0,curP=-.1;
+function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;const k=Math.min(1,dt*3);
+if(rub)hands.children.forEach((h,i)=>{h.position.y=-.3+Math.sin(t*5+i*2)*.035});
+if(phase===2)sticks.position.y=.16+Math.sin(t*7)*.012;
+pink.head.position.z+=((phase===3?.75:0)-pink.head.position.z)*Math.min(1,dt*5);
+pink.head.rotation.z=phase===4?Math.sin(t*12)*.12:0;
+gold.head.rotation.y=Math.sin(t*.9)>.2?.6:0;// sneaking glances
+if(kingGo){const p=king.position;p.x+=(0-p.x)*dt*1.2;p.z+=(Z(125)-p.z)*dt*1.2;p.y+=(1.3-p.y)*dt;king.rotation.y=Math.abs(p.z-Z(125))>.6?Math.PI:0}
+if(city.visible)life(dt);
+her.visible=mode!=='walk'&&!hide;// she steps out of your view while you walk
+if(mode==='walk'){walk(dt);if(mode==='walk'){C.position.set(pos.x,2.5,pos.z);C.rotation.set(pitch,yaw,0,'YXZ')}}
+else if(overhead){roof.visible=false;const h=19/(Math.tan(37.5*Math.PI/180)*Math.min(C.aspect,1.5));C.position.set(0,h,0);C.rotation.set(-Math.PI/2,0,0,'YXZ')}
+else{roof.visible=true;const e=where==='hall'&&!kingGo?SEAT:[eye.x,eye.y,eye.z],dx=aim[0]-e[0],dy=aim[1]-e[1],dz=aim[2]-e[2];
+let gy=Math.atan2(-dx,-dz);const gp=Math.atan2(dy,Math.hypot(dx,dz))-.1;while(gy-curY>Math.PI)gy-=2*Math.PI;while(gy-curY<-Math.PI)gy+=2*Math.PI;
+curY+=(gy-curY)*k;curP+=(gp-curP)*k;const shake=phase===4?Math.sin(t*20)*.012:0;
+C.position.set(e[0]+shake,e[1]+Math.sin(t*1.6)*.015,e[2]);C.rotation.set(curP+offY,curY+offX,0,'YXZ');yaw=curY}
+R.render(S,C)}
+requestAnimationFrame(loop);
+// replaying the whole banquet just to test the walk is slow, so it can be skipped
+$('skip').onclick=()=>{skipped=true;feedOff();rub=false;hands.visible=false;cutin();sfx();overhead=false;kingGo=true;explore('hall')};
+R.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();$('hud').hidden=false;$('hud').textContent='The phone stopped the 3D graphics. Close other apps and reopen this page.'});
+setTimeout(()=>{if(!skipped)banquet()},1200);
+</script></body></html>
