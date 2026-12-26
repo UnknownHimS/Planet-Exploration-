@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pluto Cinema 3F</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#0c0b14;color:#eef4ff;font:14px system-ui;touch-action:none;user-select:none;-webkit-user-select:none}canvas{display:block}
+button{font:bold 14px system-ui;color:#eef4ff;background:#1a1d33ee;border:2px solid #d8b46a;border-radius:10px;padding:11px 14px;margin:3px;touch-action:none}
+#sub{position:fixed;left:10px;right:10px;bottom:calc(14px + env(safe-area-inset-bottom));max-width:440px;max-height:58vh;overflow:auto;margin:auto;background:#10111cf2;border:2px solid #d8b46a;border-radius:16px;padding:12px;text-align:center;touch-action:pan-y}
+#sub b{display:block;margin-bottom:5px;color:#ffd98a}#sub p{margin:0 0 8px;font-size:16px;line-height:1.4}#btns button{font-size:13px}
+#hud{position:fixed;top:calc(8px + env(safe-area-inset-top));left:8px;right:92px;text-align:center;background:#10111cd8;border:2px solid #d8b46a;border-radius:10px;padding:8px;pointer-events:none}
+#map{position:fixed;top:calc(8px + env(safe-area-inset-top));right:8px;margin:0;padding:8px 14px}
+#act{position:fixed;right:14px;bottom:calc(60px + env(safe-area-inset-bottom));max-width:50vw}
+#stick{position:fixed;left:18px;bottom:calc(28px + env(safe-area-inset-bottom));width:120px;height:120px;border-radius:50%;border:3px solid #d8b46a;background:#10111c80;touch-action:none}
+#knob{position:absolute;left:34px;top:34px;width:52px;height:52px;border-radius:50%;background:#d8b46a;pointer-events:none}
+#helmet{position:fixed;inset:0;pointer-events:none;border:7px solid #c8d4e8;border-radius:30px;box-shadow:inset 0 0 40px 8px #02040c90}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .6s}
+#vr{position:fixed;inset:0;background:#070418;z-index:20}#vr canvas{width:100%;height:100%;touch-action:none}
+#fpsbar{position:fixed;top:calc(8px + env(safe-area-inset-top));left:8px;right:84px;background:#160a24e0;border:2px solid #b070ff;border-radius:10px;padding:8px;text-align:center;pointer-events:none;white-space:pre-line}
+#quit{position:fixed;top:calc(8px + env(safe-area-inset-top));right:8px;margin:0;padding:8px 12px}#hurt{position:fixed;inset:0;background:#f01030;opacity:0;pointer-events:none}
+#vrend{position:absolute;left:0;right:0;top:40%;text-align:center}[hidden]{display:none!important}#big{position:fixed;inset:0;background:#000;z-index:25}#big canvas{width:100%;height:100%}</style></head><body>
+<div id="helmet"></div><div id="hud" hidden></div>
+<div id="sub" hidden><b id="who"></b><p id="line"></p><div id="btns"></div></div>
+<div id="stick" hidden><div id="knob"></div></div><button id="act" hidden></button><div id="fade"></div>
+<div id="big" hidden><canvas id="bigc"></canvas></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+if(!window.THREE){$('sub').hidden=false;$('line').textContent='3D library failed to load. Check your connection and reload.'}
+onerror=(m,src,line)=>{const e=$('hud');e.hidden=false;e.textContent='ERROR line '+line+': '+m;$('fade').style.opacity=0};
+const T=THREE,R=new T.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));R.setSize(innerWidth,innerHeight);document.body.prepend(R.domElement);
+const S=new T.Scene(),C=new T.PerspectiveCamera(75,innerWidth/innerHeight,.1,200);S.background=new T.Color(0x0c0b14);
+onresize=()=>{C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix();R.setSize(innerWidth,innerHeight)};
+const hemi=new T.HemisphereLight(0xfff0dc,0x2a2440,.85);S.add(hemi);const sun=new T.DirectionalLight(0xffe2b8,.4);sun.position.set(-6,14,10);S.add(sun);
+const mats={},lam=c=>mats[c]||(mats[c]=new T.MeshLambertMaterial({color:c})),lits={},lit=c=>lits[c]||(lits[c]=new T.MeshBasicMaterial({color:c}));
+const cube=new T.BoxGeometry(1,1,1),ball=new T.SphereGeometry(1,14,10),rod=new T.CylinderGeometry(1,1,1,14);
+function add(g,m,x,y,z,w=1,h=1,d=1,p=S){const o=new T.Mesh(g,m);o.position.set(x,y,z);o.scale.set(w,h,d);p.add(o);return o}
+const group=(x,y,z,p=S)=>{const g=new T.Group();g.position.set(x,y,z);p.add(g);return g};
+const lobby=group(0,0,0),hall=group(0,0,0);hall.visible=false;
+const box=(w,h,d,x,y,z,c,p=lobby)=>add(cube,lam(c),x,y,z,w,h,d,p),glow=(w,h,d,x,y,z,c,p=lobby)=>add(cube,lit(c),x,y,z,w,h,d,p),orb=(w,h,d,x,y,z,c,p=lobby)=>add(ball,lam(c),x,y,z,w,h,d,p),cyl=(r,h,x,y,z,c,p=lobby)=>add(rod,lam(c),x,y,z,r,h,r,p);
+function paint(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));return new T.CanvasTexture(c)}
+function board(w,h,x,y,z,ry,tex,p=lobby){const o=add(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex,side:2,transparent:true}),x,y,z,1,1,1,p);o.rotation.y=ry;return o}
+const words=(W,H,lines,size,color,bg)=>paint(W,H,g=>{if(bg){g.fillStyle=bg;g.fillRect(0,0,W,H)}g.textAlign='center';g.textBaseline='middle';g.fillStyle=color;g.font='bold '+size+'px system-ui';lines.forEach((t,i)=>g.fillText(t,W/2,H/2+(i-(lines.length-1)/2)*size*1.25,W-10))});
+// ---------- the films (drawn by code, 640 x 360) ----------
+const sc=document.createElement('canvas');sc.width=640;sc.height=360;const s=sc.getContext('2d'),screenTex=new T.CanvasTexture(sc);screenTex.minFilter=T.LinearFilter;
+const rnd=i=>{const v=Math.sin(i*91.7)*4375.8;return v-Math.floor(v)};
+function sky(a,b){const q=s.createLinearGradient(0,0,0,360);q.addColorStop(0,a);q.addColorStop(1,b);s.fillStyle=q;s.fillRect(0,0,640,360)}
+function dot(x,y,r,c){s.fillStyle=c;s.beginPath();s.arc(x,y,Math.max(0,r),0,7);s.fill()}
+function poly(c,p){s.fillStyle=c;s.beginPath();p.forEach(([x,y],i)=>i?s.lineTo(x,y):s.moveTo(x,y));s.fill()}
+function rect(x,y,w,h,c){s.fillStyle=c;s.fillRect(x,y,w,h)}
+function stars(t){for(let i=0;i<60;i++){s.globalAlpha=.4+.6*Math.abs(Math.sin(t+i));rect(rnd(i)*640,rnd(i+99)*200,2,2,'#fff')}s.globalAlpha=1}
+function moon(x,y,r,c='#f4f6ff'){s.shadowColor=c;s.shadowBlur=30;dot(x,y,r,c);s.shadowBlur=0}
+function city(y,c,win){for(let i=0;i<16;i++){const x=i*42-10,h=40+rnd(i+7)*100;rect(x,y-h,36,h+100,c);if(win)for(let k=0;k<h/18-1;k++)if(rnd(i*13+k)>.55)rect(x+6+(k%2)*16,y-h+8+k*18,7,8,win)}}
+// a figure: x = middle, y = feet. o.hair long hair, o.alien antennae, o.helm helmet, o.smile
+function man(x,y,k,c,o={}){s.save();s.translate(x,y);s.scale(k,k);if(o.hair){poly(o.hair,[[-24,-128],[24,-128],[30,-55],[-30,-55]])}
+poly(c,[[-17,-100],[17,-100],[27,-30],[-27,-30]]);rect(-15,-32,11,32,c);rect(4,-32,11,32,c);rect(-31,-98,10,48,c);rect(21,-98,10,48,c);
+dot(0,-122,22,o.skin||c);if(o.alien){s.strokeStyle=o.skin||c;s.lineWidth=4;for(const d of[-1,1]){s.beginPath();s.moveTo(d*9,-140);s.lineTo(d*17,-162);s.stroke();dot(d*17,-163,5,o.skin||c)}}
+if(o.hair){poly(o.hair,[[-23,-126],[-14,-146],[14,-146],[23,-126],[0,-136]])}
+if(o.eyes){dot(-8,-122,3,o.eyes);dot(8,-122,3,o.eyes)}if(o.smile){s.strokeStyle=o.smile;s.lineWidth=3;s.beginPath();s.arc(0,-116,11,.2,2.9);s.stroke()}
+if(o.helm){s.strokeStyle=o.helm;s.lineWidth=5;s.beginPath();s.arc(0,-122,30,0,7);s.stroke()}s.restore()}
+function heart(x,y,r,c){dot(x-r*.5,y,r*.6,c);dot(x+r*.5,y,r*.6,c);poly(c,[[x-r*1.08,y+r*.2],[x+r*1.08,y+r*.2],[x,y+r*1.4]])}
+const HIM={helm:'#cfe8ff'},HER2={hair:'#e8ecff',skin:'#c8c4e0'};
+const FILMS=[
+{name:'Two Clocks',kind:'LOVE STORY',col:['#3a1c58','#e878a0'],scenes:[
+['A visitor from Earth met a girl of Pluto on the old glass bridge.',(u,t)=>{sky('#201848','#d86890');stars(t);moon(500,80,34);city(280,'#2a1848','#ffd890');rect(0,280,640,80,'#140c28');man(150+u*90,300,1,'#10102a',HIM);man(470-u*50,300,1,'#f0ecff',HER2)}],
+['She showed him the city. He forgot to check the time.',(u,t)=>{sky('#40205a','#f0a0a0');city(300,'#3a1c50','#fff0b0');rect(0,300,640,60,'#1c1030');man(200+u*200,320,1,'#14102c',HIM);man(270+u*200,320,1,'#f4f0ff',HER2);for(let i=0;i<5;i++)heart(230+i*50+u*180,150-((t*30+i*40)%90),8,'#ff80a8')}],
+['"I will see you in one day," she said. One day on Pluto is six days on Earth.',(u,t)=>{sky('#101038','#605098');stars(t);man(210,330,1.4,'#12122c',HIM);man(440,330,1.4,'#e8e4f8',HER2);for(const[x,v]of[[320,1],[540,.16]]){dot(x,70,34,'#eee');s.strokeStyle='#222';s.lineWidth=4;s.beginPath();s.moveTo(x,70);s.lineTo(x+Math.sin(t*4*v)*26,70-Math.cos(t*4*v)*26);s.stroke()}}],
+['He waited on the bridge through all six. His ship was leaving.',(u,t)=>{sky('#0c1030','#304080');stars(t);moon(120,70,26);rect(0,290,640,70,'#101430');man(250,305,1.1,'#10102a',HIM);const y=240-u*u*200;poly('#c8d0e8',[[500,y-60],[525,y],[475,y]]);dot(500,y+10+Math.sin(t*30)*4,10,'#ffb040');for(let i=0;i<40;i++)rect((rnd(i)*640+t*20)%640,(rnd(i+5)*360+t*50)%360,3,3,'#dde')}],
+['She came running, holding his watch. The ship was already gone.',(u,t)=>{sky('#181c40','#6070a8');rect(0,290,640,70,'#202850');man(100+u*220,310,1.2,'#f0ecff',HER2);dot(150+u*220,230,10,'#ffd860');dot(520,60,5*(1-u),'#fff')}],
+['Then, behind her: "I took the next ship. I can wait one more day."',(u,t)=>{sky('#502060','#ffb090');moon(320,110,60,'#fff0d0');city(310,'#38184a','#ffe0a0');rect(0,310,640,50,'#180c24');man(230+u*45,325,1.3,'#14102c',HIM);man(410-u*45,325,1.3,'#f4f0ff',HER2);if(u>.6)heart(320,90,30*Math.min(1,(u-.6)*5),'#ff6898')}]]},
+{name:'Module Nine',kind:'HORROR',col:['#100808','#601018'],scenes:[
+['Night shift. Station Module Nine. Only one person was assigned here.',(u,t)=>{sky('#02040a','#101830');stars(t);rect(0,270,640,90,'#181c28');rect(200,150,240,120,'#2a3040');rect(290,190,50,50,'#e8d888');for(let i=0;i<9;i++)rect(i*80-u*40,270,4,90,'#0c0e16')}],
+['Three knocks on the outer door.',(u,t)=>{rect(0,0,640,360,'#0a0c10');rect(230,60,180,300,'#2c3038');dot(320,140,36,'#05060a');const n=Math.min(3,1+(u*4|0)),p=(u*4)%1;if(u<.75){s.fillStyle='rgba(255,255,255,'+(1-p)+')';s.font='bold 44px system-ui';s.fillText('KNOCK',110+n*90,60+n*60)}man(110,340,1.2,'#d8dce8',HIM)}],
+['The camera outside showed nothing but ice.',(u,t)=>{rect(0,0,640,360,'#000');rect(80,40,480,270,'#0c2418');for(let i=0;i<50;i++)rect(80+rnd(i+(t*8|0))*470,40+rnd(i+3+(t*8|0))*260,8,2,'#3a6a48');poly('#1c4830',[[80,310],[200,220],[330,270],[450,200],[560,310]]);s.fillStyle='#8f8';s.font='20px monospace';s.fillText('CAM 2  \u25cf REC',100,70)}],
+['The next knocks came from the inside of his locker.',(u,t)=>{rect(0,0,640,360,'#0c080a');for(let i=0;i<5;i++)rect(90+i*96,50,84,300,i===3?'#3a2c30':'#24222a');const o=Math.max(0,u-.55)*120;rect(378,50,o,300,'#000');if(u>.7){dot(400,150,4,'#f33');dot(420,150,4,'#f33')}man(110+u*90,350,1.3,'#c8ccd8',HIM)}],
+['It was empty. Only a mirror. His reflection smiled first.',(u,t)=>{rect(0,0,640,360,'#08060a');rect(200,20,240,340,'#4a5058');rect(212,32,216,328,'#14181e');man(320,390,2.2,'#565c6a',{helm:'#90a8c0',eyes:u>.4?'#ff2020':'#111',smile:u>.55?'#ff2020':null});if(u>.85&&(t*12|0)%2){s.fillStyle='rgba(200,0,0,.3)';s.fillRect(0,0,640,360)}}],
+['The morning report says one person is on duty. It does not say which one.',(u,t)=>{sky('#180408','#000');rect(200,150,240,160,'#1c141a');rect(290,200,60,60,'#e02028');man(320,262,.55,'#000',{eyes:'#fff'})}]]},
+{name:'The Lantern and the Dragon',kind:'FANTASY',col:['#082848','#40d0c0'],scenes:[
+['Long ago the city lights began to die, one street at a time.',(u,t)=>{sky('#081830','#285078');stars(t);city(300,'#0c1c34',u<.7?'rgba(255,220,130,'+(1-u)+')':null);rect(0,300,640,60,'#081020')}],
+['A small girl took the last lantern and walked into the ice.',(u,t)=>{sky('#0c2848','#70b0d0');poly('#c8e8f8',[[0,360],[0,240],[140,110],[260,260],[400,80],[640,250],[640,360]]);const x=60+u*300;man(x,335,.8,'#702838',{hair:'#301820',skin:'#f0d0b8'});s.shadowColor='#ffd060';s.shadowBlur=40;dot(x+35,270,11,'#ffd060');s.shadowBlur=0}],
+['Under the mountain slept a dragon made of frost.',(u,t)=>{sky('#041020','#103858');for(let i=0;i<9;i++)dot(230+i*42,230-Math.sin(i*.7)*60+Math.sin(t*2)*4,46-i*4,'#88d8e8');poly('#a8ecf8',[[150,200],[250,140],[290,220],[240,270],[130,250]]);poly('#e8ffff',[[230,150],[250,90],[265,160]]);if(u>.55){dot(200,200,11,'#fff');dot(200,200,5,'#06c')}else rect(188,198,26,4,'#245');man(80,340,.7,'#702838',{hair:'#301820',skin:'#f0d0b8'})}],
+['"I am not stealing your light," it said. "I am only cold."',(u,t)=>{sky('#062038','#2870a0');dot(400,180,150,'#78c8e0');poly('#e8ffff',[[300,70],[330,0],[360,60]]);poly('#e8ffff',[[450,60],[500,0],[500,90]]);dot(345,150,18,'#fff');dot(455,150,18,'#fff');dot(345,154,8,'#048');dot(455,154,8,'#048');man(120,350,1.3,'#702838',{hair:'#301820',skin:'#f0d0b8'})}],
+['So she gave it the lantern and sat beside it until it was warm.',(u,t)=>{sky('#142040','#d08860');dot(380,260,110,'rgb('+(120+u*130|0)+','+(200-u*40|0)+','+(224-u*140|0)+')');man(220,330,1,'#702838',{hair:'#301820',skin:'#f0d0b8'});s.shadowColor='#ffd060';s.shadowBlur=30+u*40;dot(290,270,14+u*8,'#ffe080');s.shadowBlur=0}],
+['It flew, and its wings painted the sky. No street went dark again.',(u,t)=>{sky('#081838','#204060');for(let k=0;k<3;k++){s.strokeStyle=['#50ffc0','#80a0ff','#ff90d0'][k];s.globalAlpha=.6;s.lineWidth=22;s.beginPath();for(let x=0;x<=640*u;x+=20)s.lineTo(x,60+k*34+Math.sin(x/70+t+k)*24);s.stroke()}s.globalAlpha=1;const x=640*u,y=90+Math.sin(x/70+t)*24;poly('#fff0c0',[[x-30,y],[x-60,y-55],[x,y-8],[x+20,y-60],[x+30,y],[x+60,y+6]]);city(320,'#0c1830','#ffd878')}]]},
+{name:'One More Warm Night',kind:'PLUTO HARDSHIP',col:['#10182c','#6888b0'],scenes:[
+['Far from the bright towers, families live at the edge of the ice.',(u,t)=>{sky('#0c1424','#485878');dot(520,60,9,'#fff8d0');poly('#8898b8',[[0,360],[0,260],[200,230],[640,275],[640,360]]);for(let i=0;i<4;i++){const x=80+i*140;dot(x,270,44,'#384258');rect(x-44,270,88,40,'#384258');rect(x-9,280,18,30,'#e8b860')}}],
+['Heat is rationed. Mother pretends she is not cold.',(u,t)=>{rect(0,0,640,360,'#201c28');rect(470,200,90,100,'#383848');rect(485,220,60,20*(1-u*.8),'#ff7030');man(230,330,1.2,'#485068',{alien:1,skin:'#68b868'});man(330+Math.sin(t*25)*(u>.4?2:0),330,1.45,'#705870',{alien:1,skin:'#68b868'});if(u>.4){rect(195,230,90,70,'#a85848')}}],
+['Father digs crystal in the deep shaft for a handful of credits.',(u,t)=>{rect(0,0,640,360,'#0c0a14');poly('#241c30',[[0,0],[200,0],[120,360],[0,360]]);poly('#241c30',[[640,0],[440,0],[520,360],[640,360]]);man(280,320,1.2,'#806028',{alien:1,skin:'#68b868'});const a=Math.abs(Math.sin(t*4));s.strokeStyle='#c8c8d0';s.lineWidth=8;s.beginPath();s.moveTo(310,240);s.lineTo(380,160+a*80);s.stroke();for(let i=0;i<5;i++)poly('#70e8ff',[[380+i*28,300],[392+i*28,265-(i%2)*20],[404+i*28,300]])}],
+['Then the storm came, and their heater stopped.',(u,t)=>{sky('#202838','#586078');dot(320,280,90,'#2c3448');rect(230,280,180,60,'#2c3448');rect(305,295,30,45,u<.55?'#e8b860':'#10141c');for(let i=0;i<160;i++)rect((rnd(i)*640+t*400)%640,(rnd(i+31)*360+t*90)%360,14,2,'#e8f0ff')}],
+['One neighbor knocked. Then another. Each carried a little heat.',(u,t)=>{sky('#141c30','#384868');dot(320,280,90,'#2c3448');rect(230,280,180,60,'#2c3448');rect(295,285,50,55,'#f0c060');for(let i=0;i<6;i++){const d=i<3?-1:1,x=320+d*(70+(i%3)*75+(1-u)*180);man(x,345,.7,'#48506c',{alien:1,skin:'#68b868'});dot(x-d*20,290,9,'#ffa040')}}],
+['Morning on Pluto is small and faint. But they all saw it together.',(u,t)=>{sky('#283058','#e0a878');moon(320,250-u*130,12+u*6,'#fff4c8');poly('#484c70',[[0,360],[0,270],[640,255],[640,360]]);[150,230,300,370,440,510].forEach((x,i)=>man(x,345,i%3===1?.6:.95,'#181828',{alien:1}))}]]}];
+const DUR=6.5;let film=null;
+function caption(text){s.font='bold 21px system-ui';s.textAlign='center';const lines=[''];for(const w of text.split(' ')){const n=lines.length-1,q=lines[n]+w+' ';if(s.measureText(q).width>580&&lines[n])lines.push(w+' ');else lines[n]=q}
+rect(0,352-lines.length*26,640,lines.length*26+8,'rgba(0,0,0,.65)');lines.forEach((l,i)=>{s.fillStyle='#fff';s.fillText(l,320,372-(lines.length-i)*26)});s.textAlign='left'}
+function card(a,b,c){sky(c[0],c[1]);s.textAlign='center';s.fillStyle='#fff';s.font='bold 46px Georgia,serif';s.fillText(a,320,175,600);s.font='22px system-ui';s.fillText(b,320,220);s.textAlign='left'}
+function reel(dt){const F=FILMS[film.i];film.t+=dt;const x=film.t-3,n=x/DUR|0;
+if(x<0)card(F.name,F.kind,F.col);else if(n<F.scenes.length){const u=(x%DUR)/DUR,[text,draw]=F.scenes[n];s.save();draw(u,film.t);s.restore();caption(text);const f=Math.min(u,1-u)*12;if(f<1){s.fillStyle='rgba(0,0,0,'+(1-f)+')';s.fillRect(0,0,640,360)}}
+else{card('THE END',F.name,F.col);if(x>F.scenes.length*DUR+3)filmOver()}screenTex.needsUpdate=true}
+// ---------- the lobby ----------
+const solid=[];const block=(a,b,c,d)=>solid.push([a,b,c,d]);
+const tiles=paint(256,256,g=>{for(let i=0;i<4;i++)for(let j=0;j<4;j++){g.fillStyle=(i+j)%2?'#8a8288':'#a8a0a0';g.fillRect(i*64,j*64,63,63)}});tiles.wrapS=tiles.wrapT=T.RepeatWrapping;tiles.repeat.set(5,4);
+add(new T.PlaneGeometry(40,30),new T.MeshLambertMaterial({map:tiles}),0,0,0,1,1,1,lobby).rotation.x=-Math.PI/2;
+box(40,9,.4,0,4.5,-13.2,0x17141c);for(const x of[-20,20])box(.4,9,30,x,4.5,0,0x1c1822);
+// marquee
+board(9,2.2,.8,6.9,-11.4,0,words(512,128,['CINEMA'],108,'#ffffff'));box(13,2.6,.3,0,6.9,-11.8,0x121016);glow(13.4,.09,.1,0,5.5,-11.6,0xffe2b0);
+{const r=group(-4.9,6.9,-11.3);const d=cyl(1.35,.25,0,0,0,0xc8b488,r);d.rotation.x=Math.PI/2;for(let i=0;i<6;i++){const o=add(rod,lit(0x17141c),Math.cos(i*1.047)*.75,Math.sin(i*1.047)*.75,.14,.3,.05,.3,r);o.rotation.x=Math.PI/2}}
+const strip=paint(512,64,g=>{g.fillStyle='#b8a47c';g.fillRect(0,0,512,64);g.fillStyle='#15121a';for(let i=0;i<8;i++)g.fillRect(i*64+6,16,52,32);for(let i=0;i<26;i++){g.fillRect(i*20+4,4,10,7);g.fillRect(i*20+4,53,10,7)}});
+for(const k of[-1,1])board(9,1,k*9.4,8,-11.6,0,strip).rotation.z=k*.1;
+// entrance and now showing
+box(.6,5.4,1.8,-6,2.7,-12.2,0x14121a);box(.6,5.4,1.8,6,2.7,-12.2,0x14121a);for(const x of[-5.65,5.65])glow(.08,5.2,.08,x,2.6,-11.28,0xffd8a0);
+board(5,.8,0,4.6,-12.9,0,words(512,80,['NOW SHOWING'],56,'#ffffff'));
+FILMS.forEach((f,i)=>{const x=-3.75+i*2.5;box(2.15,3.15,.08,x,2.45,-12.96,0xc8a860);board(2,3,x,2.45,-12.9,0,paint(256,384,g=>{const q=g.createLinearGradient(0,0,0,384);q.addColorStop(0,f.col[0]);q.addColorStop(1,f.col[1]);g.fillStyle=q;g.fillRect(0,0,256,384);g.fillStyle='#fff';
+g.beginPath();if(i===0){g.arc(95,160,30,0,7);g.arc(160,160,30,0,7)}else if(i===1){g.arc(100,150,12,0,7);g.arc(156,150,12,0,7)}else if(i===2){g.moveTo(40,220);g.lineTo(128,70);g.lineTo(150,160);g.lineTo(225,110);g.lineTo(180,230)}else{g.arc(128,230,70,Math.PI,0);g.arc(190,80,14,0,7)}g.fill();
+g.textAlign='center';g.font='bold 30px Georgia';f.name.split(' and ').forEach((t,k)=>g.fillText(k?'& '+t:t,128,305+k*32,240));g.font='18px system-ui';g.fillText(f.kind,128,368)}))});
+function person(c,x,z,p=lobby,alien=true){const g=group(x,0,z,p);box(.45,.9,.32,0,.45,0,0x23303a,g);box(.7,.9,.42,0,1.35,0,c,g);box(.55,.52,.52,0,2.08,0,alien?0x58c850:0xe8c0a0,g);for(const k of[-1,1]){box(.18,.85,.22,k*.47,1.38,0,c,g);box(.1,.06,.04,k*.13,2.14,.27,0x000000,g);if(alien){box(.05,.26,.05,k*.18,2.46,0,0x58c850,g);box(.11,.11,.11,k*.18,2.62,0,0x58c850,g)}}return g}
+// tickets
+box(8,1.2,1.2,-12.5,.6,-9,0x4a3a30);glow(8,.08,.08,-12.5,1.18,-8.36,0xffd8a0);block(-16.5,-8.5,-10,-8.4);const clerk=person(0x1a1a24,-11.5,-10.4);person(0x1a1a24,-15,-10.4);
+board(4,1,-13,5,-10.8,0,words(384,96,['TICKETS'],74,'#ffffff'));board(3.4,2,-10.6,3.6,-10.9,0,words(384,224,['ANY FILM  25 cr','LOVE \u2022 HORROR','FANTASY \u2022 PLUTO'],36,'#ffffff','#0c0c12'));
+for(let i=0;i<3;i++)board(1.1,1.5,-16.5+i*1.25,3.4,-10.9,0,words(128,176,[FILMS[i].kind.split(' ')[0]],24,'#fff',FILMS[i].col[0]));
+for(const x of[-16,-13.6,-11.2,-8.8])for(const z of[-6.6,-4.4]){cyl(.06,1,x,.5,z,0x101014);cyl(.24,.06,x,.03,z,0x101014);block(x-.15,x+.15,z-.15,z+.15)}for(const x of[-16,-8.8])box(.04,.06,2.2,x,.92,-5.5,0x701828);
+person(0x303a70,-13,-7.6).rotation.y=Math.PI;person(0xc86a30,-9.6,-7.7).rotation.y=Math.PI;
+// snacks
+box(7,1.2,1.2,12,.6,-9,0x5a3a20);glow(7,.08,.08,12,1.18,-8.36,0xffc060);block(8.5,15.5,-10,-8.4);const seller=person(0xa82828,12,-10.4);board(3.6,.9,12,4.6,-10.8,0,words(384,96,['SNACKS'],74,'#ffffff'));
+board(4.6,1.4,12,3.4,-10.9,0,words(512,160,['POPCORN 10 cr','SPACE SODA 6 cr'],46,'#ffe8a0','#241408'));
+{const g=group(9.6,1.2,-9);box(1.3,.2,.9,0,.1,0,0xc02020,g);add(cube,new T.MeshLambertMaterial({color:0xfff0c0,transparent:true,opacity:.25}),0,.8,0,1.2,1.2,.8,g);for(let i=0;i<30;i++)orb(.11,.1,.11,(rnd(i)-.5)*.9,.3+rnd(i+3)*.35,(rnd(i+8)-.5)*.5,0xffe070,g);box(1.3,.25,.9,0,1.5,0,0xc02020,g)}
+for(let i=0;i<6;i++)cyl(.14,.45,12+i*.45,1.45,-9,[0x40c0ff,0xff6090,0x90e860][i%3]);person(0x2a8a8a,13.4,-7.6).rotation.y=Math.PI;
+// column, plants, people
+cyl(1.3,9,8,4.5,-11.6,0x1a1430);board(2,4,8,4,-10.2,0,words(192,384,['BIGGER','SCREEN.','BIGGER','FEELINGS.'],34,'#fff','#3a2468'));block(6.7,9.3,-13,-10.3);
+for(const x of[-17.5,-7,7,17.5]){const z=Math.abs(x)<8?1:-2;box(1,.8,1,x,.4,z,0x2a2630);for(let i=0;i<6;i++)orb(.45,.6,.45,x+Math.cos(i*2.5)*.3,1.2+(i%3)*.4,z+Math.sin(i*2.5)*.3,i%2?0x2f6a3a:0x418048);block(x-.6,x+.6,z-.6,z+.6)}
+for(let x=-15;x<=15;x+=7.5)for(const z of[-6,3]){add(ball,lit(0xfff0d0),x,8.6,z,.35,.1,.35,lobby)}
+board(3,.8,0,3,13.5,Math.PI,words(384,96,['DOWN \u25bc 2F'],56,'#ffd98a','#0b0b10'));for(let i=0;i<8;i++)box(3,.16,.6,0,-.05-i*.02,10.6+i*.5,i%2?0x55525e:0x6c6976);for(const k of[-1,1]){box(.2,1,4,k*1.7,.5,12.4,0x15131c);block(k*1.7-.2,k*1.7+.2,10.4,14.4)}
+// ---------- the theater ----------
+const H=(w,h,d,x,y,z,c)=>box(w,h,d,x,y,z,c,hall),HG=(w,h,d,x,y,z,c)=>glow(w,h,d,x,y,z,c,hall);
+H(34,.2,46,0,-.1,-4,0x15131e);H(34,16,.4,0,8,-22.5,0x0a090e);H(34,16,.4,0,8,12,0x0c0a10);for(const x of[-13,13]){H(.4,16,36,x,8,-5,0x121018);for(let z=-18;z<10;z+=6)HG(.06,8,.14,x*.98,6.5,z,0x2868ff);for(let z=-15;z<8;z+=9)H(.7,1.8,1.1,x*.95,6,z,0x08080a)}
+H(15.4,8.6,.2,0,5.4,-20.3,0x000000);add(new T.PlaneGeometry(14,7.875),new T.MeshBasicMaterial({map:screenTex}),0,5.4,-20.1,1,1,1,hall);
+board(5,3,-12.7,6,-9,Math.PI/2,paint(320,192,g=>{g.fillStyle='#fff';g.beginPath();g.arc(160,55,40,0,7);g.fill();g.fillStyle='#121018';for(let i=0;i<6;i++){g.beginPath();g.arc(160+Math.cos(i*1.047)*23,55+Math.sin(i*1.047)*23,8,0,7);g.fill()}g.fillStyle='#fff';g.font='bold 62px system-ui';g.textAlign='center';g.fillText('CINEMA',160,165)}),hall);
+board(4.6,2.6,12.7,6,-9,-Math.PI/2,words(320,180,['ENJOY','THE MOVIE'],46,'#ffffff'),hall);
+for(const x of[-12.7,12.7]){board(1.1,.45,x,3.2,-16,x<0?Math.PI/2:-Math.PI/2,words(128,56,['EXIT'],40,'#0f0','#052805'),hall)}
+const SEATS=[];for(let row=0;row<8;row++)for(let i=-9;i<=9;i++){const x=i*1.15,z=-9+row*2.2;if(Math.abs(x-3.45)<.9)continue;SEATS.push([x,z,row*.22])}
+{const m=new T.Object3D(),part=(w,h,d,dx,dy,dz,c)=>{const q=new T.InstancedMesh(cube,lam(c),SEATS.length);SEATS.forEach(([x,z,y],i)=>{m.position.set(x+dx,y+dy,z+dz);m.scale.set(w,h,d);m.updateMatrix();q.setMatrixAt(i,m.matrix)});hall.add(q)};
+part(.95,1.05,.14,0,.95,.42,0x8a1420);part(.99,.95,.08,0,.85,.52,0x141218);part(.9,.2,.7,0,.55,0,0x7a101c);part(.12,.14,.75,-.56,.85,.05,0x1c1a20);part(.8,.5,.5,0,.25,0,0x0c0b10)}
+for(let row=0;row<8;row++){H(23,row*.22+.01,2.2,0,row*.11,-9+row*2.2,0x1a1724);HG(1,.03,.1,3.45,row*.22+.03,-9+row*2.2,0xffd890)}
+// other viewers
+[[-4,0],[-3,0],[2,1],[-6,2],[5,3],[6,3],[-2,3],[1,4],[-5,5]].forEach(([i,row],n)=>{const x=i*1.15,z=-9+row*2.2,y=row*.22;H(.6,.6,.3,x,y+1.35,z+.1,[0x303a70,0x7a50c0,0x2a8a8a,0xc86a30][n%4]);orb(.25,.26,.24,x,y+1.95,z+.1,n%3?0x58c850:0xf4f4fc,hall)});
+// you sit here; she sits on your right
+const SEAT={x:0,y:5*.22,z:-9+5*2.2};
+{const g=group(SEAT.x+1.15,SEAT.y,SEAT.z,hall);box(.55,.8,.34,0,1.2,.05,0xf6f6ff,g);orb(.25,.28,.24,0,1.85,0,0xd8d6e8,g);orb(.29,.27,.26,0,1.95,.05,0xf4f4fc,g);box(.5,.85,.14,0,1.45,.25,0xf4f4fc,g);for(const k of[-.1,.1])orb(.03,.04,.02,k,1.86,-.23,0x3a3a68,g)}
+S.add(C);const corn=group(-.12,-.55,-1,C);corn.visible=false;add(new T.CylinderGeometry(.13,.09,.24,14),lam(0xd82828),0,0,0,1,1,1,corn);const pops=[];for(let i=0;i<16;i++)pops.push(orb(.045,.04,.045,(rnd(i)-.5)*.2,.13+rnd(i+2)*.07,(rnd(i+4)-.5)*.14,0xffe070,corn));
+// lobby hostess: your lawyer
+const her=group(1.6,0,7,lobby);{add(new T.CylinderGeometry(.3,.75,1.7,14),lam(0xf6f6ff),0,.85,0,1,1,1,her);add(new T.CylinderGeometry(.3,.26,.75,14),lam(0xf6f6ff),0,2.05,0,1,1,1,her);orb(.33,.4,.32,0,2.75,0,0xd8d6e8,her);orb(.39,.37,.34,0,2.87,-.09,0xf4f4fc,her);box(.7,1.5,.2,0,2.07,-.26,0xf4f4fc,her);for(const k of[-1,1]){orb(.075,.035,.035,k*.12,2.77,.3,0x3a3a68,her);box(.19,.95,.21,k*.42,1.9,0,0xf6f6ff,her).rotation.z=k*.12}}
+// ---------- talking ----------
+let mode='talk',credits=600,popcorn=0,soda=false,ticket=null,yaw=0,pitch=0,offX=0,offY=0,near=null,opened=0,last=performance.now();
+const pos={x:0,z:9},keys={};
+function ui(who,text,buttons){$('sub').hidden=false;$('who').textContent=who;$('line').textContent=text;$('btns').textContent='';opened=performance.now();
+for(const[l,f]of buttons){const b=document.createElement('button');b.textContent=l;b.onclick=()=>{if(performance.now()-opened>300)f()};$('btns').append(b)}}
+function hud(){$('hud').hidden=false;$('hud').textContent='3F  |  '+credits+' credits'+(ticket!==null?'  |  Ticket: '+FILMS[ticket].kind:'')+(popcorn?'  |  \ud83c\udf7f':'')}
+function explore(){mode='walk';her.visible=false;$('sub').hidden=true;$('stick').hidden=false;hud()}
+function stop(){mode='talk';$('stick').hidden=$('act').hidden=true;drop()}
+function beside(){const fx=-Math.sin(yaw),fz=-Math.cos(yaw);her.position.set(pos.x+fx*2.6-fz*.6,0,pos.z+fz*2.6+fx*.6);her.rotation.y=Math.atan2(pos.x-her.position.x,pos.z-her.position.z);her.visible=true}
+function tickets(note){yaw=Math.atan2(-(clerk.position.x-pos.x),-(clerk.position.z-pos.z));pitch=0;
+ui('TICKET CLERK',note||(ticket!==null?'Translated: You already hold a ticket. The door is in the middle.':'Translated: Good evening! Which film? Each ticket is 25 credits.'),
+ticket!==null?[['Okay',explore]]:[...FILMS.map((f,i)=>[f.kind+': '+f.name,()=>{if(credits<25)return tickets('Translated: Not enough credits.');credits-=25;ticket=i;tickets('Translated: One ticket for two, "'+f.name+'". Enjoy!')}]),['Leave',explore]])}
+function snacks(note){yaw=Math.atan2(-(seller.position.x-pos.x),-(seller.position.z-pos.z));pitch=0;
+ui('SNACK SELLER',note||'Translated: Hot popcorn! What will it be? '+credits+' credits.',[['Popcorn \u2022 10',()=>{if(credits<10)return snacks('Translated: Not enough credits.');credits-=10;popcorn=10;snacks('Translated: Popcorn, extra warm. Take it inside.')}],['Space soda \u2022 6',()=>{if(credits<6)return snacks('Translated: Not enough credits.');credits-=6;soda=true;snacks('Translated: One soda, two straws. You are welcome.')}],['Leave',explore]])}
+function door(){if(ticket===null)return ui('DOOR ATTENDANT','Translated: Ticket, please. The counter is on the left.',[['Okay',explore]]);fade(()=>enter(ticket))}
+function fade(f){stop();mode='wait';$('sub').hidden=true;$('fade').style.opacity=1;setTimeout(()=>{f();$('fade').style.opacity=0},700)}
+function enter(i){ticket=null;lobby.visible=false;hall.visible=true;hemi.intensity=.5;sun.intensity=.15;mode='seat';film=null;offX=offY=0;hud();$('hud').hidden=true;corn.visible=popcorn>0;pops.forEach((p,k)=>p.visible=k<popcorn*1.6);
+card(FILMS[i].name,'Please sit down',FILMS[i].col);screenTex.needsUpdate=true;
+ui('YOUR LAWYER','Translated: These are our seats. Put your visor down, it is starting.',[['Start the film',()=>{film={i,t:0};mode='film';watching()}]])}
+function watching(){ui('NOW PLAYING',FILMS[film.i].name+(soda?'  \u2022  soda in your cup holder':''),[['\ud83d\udd04 Big screen',()=>{$('big').hidden=false}],...(popcorn?[['\ud83c\udf7f Eat popcorn',()=>{popcorn--;pops.forEach((p,k)=>p.visible=k<popcorn*1.6);if(!popcorn)corn.visible=false;watching()}]]:[]),['Leave',leave]])}
+const REVIEW=['...I am not crying. My eyes are only adjusting.','You will walk on my left tonight. And check every locker.','I want a dragon. You are a lawyer\'s client, so you will find me one.','That was my grandmother\'s house, almost. Thank you for watching it with me.'];
+function filmOver(){const i=film.i;film=null;mode='seat';$('big').hidden=true;ui('YOUR LAWYER','Translated: '+REVIEW[i],[...FILMS.map((f,k)=>[f.kind+' \u2022 25',()=>{if(credits<25)return;credits-=25;enter(k)}]).filter((_,k)=>k!==i),['Back to lobby',leave]])}
+function leave(){film=null;$('big').hidden=true;fade(()=>{hall.visible=false;lobby.visible=true;corn.visible=false;hemi.intensity=.85;sun.intensity=.4;pos.x=0;pos.z=-7;yaw=Math.PI;pitch=0;explore()})}
+// sideways full-screen view, turn your phone
+const bc=$('bigc'),bg=bc.getContext('2d');$('big').onclick=()=>{if(performance.now()-opened>300)$('big').hidden=true};
+function drawBig(){const W=innerWidth,H2=innerHeight;if(bc.width!==W||bc.height!==H2){bc.width=W;bc.height=H2}bg.fillStyle='#000';bg.fillRect(0,0,W,H2);bg.save();bg.translate(W/2,H2/2);let a=W,b=H2;if(H2>W){bg.rotate(Math.PI/2);a=H2;b=W}const k=Math.min(a/640,b/360);bg.drawImage(sc,-320*k,-180*k,640*k,360*k);bg.restore()}
+function go(url,label){stop();mode='wait';$('fade').style.opacity=1;setTimeout(()=>{location.href=url;setTimeout(()=>{const l=document.createElement('a');l.href=url;l.textContent=label;l.style.cssText='position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:30;white-space:nowrap;background:#161c33;color:#fff;border:3px solid #d8b46a;padding:14px 18px';document.body.append(l)},2000)},1400)}
+// ---------- walking and touch ----------
+const SPOTS=[['\ud83c\udf9f Buy tickets',-11.5,-7,3,()=>tickets()],['\ud83c\udf7f Buy snacks',12,-7,3,()=>snacks()],['\ud83c\udfac Enter the theater',0,-10.5,2.6,door],['Ride down to 2F \u25bc',0,10,1.8,()=>go('pluto16.html#16','Go down to 2F')]];
+$('act').onpointerup=()=>{if(mode!=='walk'||!near)return;const f=near[4];stop();f()};
+function blocked(x,z){if(Math.abs(x)>19||z<-12.4||z>13)return true;return solid.some(([a,b,c,d])=>x>a-.35&&x<b+.35&&z>c-.35&&z<d+.35)}
+const stick=$('stick'),knob=$('knob');let sid=null,sx=0,sy=0,drag=null;
+function push(e){const r=stick.getBoundingClientRect();sx=(e.clientX-r.left-r.width/2)/45;sy=(e.clientY-r.top-r.height/2)/45;const m=Math.max(1,Math.hypot(sx,sy));sx/=m;sy/=m;knob.style.transform=`translate(${sx*40}px,${sy*40}px)`}
+function drop(){sid=null;sx=sy=0;knob.style.transform=''}
+stick.onpointerdown=e=>{sid=e.pointerId;stick.setPointerCapture(sid);push(e)};stick.onpointermove=e=>{if(e.pointerId===sid)push(e)};stick.onpointerup=stick.onpointercancel=drop;
+const el=R.domElement;el.onpointerdown=e=>{drag={id:e.pointerId,x:e.clientX,y:e.clientY};el.setPointerCapture(e.pointerId)};el.onpointerup=el.onpointercancel=()=>drag=null;
+el.onpointermove=e=>{if(!drag||e.pointerId!==drag.id)return;const dx=(e.clientX-drag.x)*.006,dy=(e.clientY-drag.y)*.004;drag.x=e.clientX;drag.y=e.clientY;
+if(mode==='walk'){yaw-=dx;pitch=Math.max(-.6,Math.min(.7,pitch-dy))}else if(mode==='seat'||mode==='film'){offX=Math.max(-1.6,Math.min(1.6,offX-dx));offY=Math.max(-.5,Math.min(.5,offY-dy))}};
+onkeydown=e=>keys[e.code]=1;onkeyup=e=>keys[e.code]=0;
+function walk(dt){const c=v=>Math.max(-1,Math.min(1,v));const f=c((keys.KeyW||keys.ArrowUp||0)-(keys.KeyS||keys.ArrowDown||0)-sy),r=c((keys.KeyD||0)-(keys.KeyA||0)+sx);yaw+=((keys.ArrowLeft||0)-(keys.ArrowRight||0))*2*dt;
+const x=pos.x+(-Math.sin(yaw)*f+Math.cos(yaw)*r)*5*dt,z=pos.z+(-Math.cos(yaw)*f-Math.sin(yaw)*r)*5*dt;if(!blocked(x,pos.z))pos.x=x;if(!blocked(pos.x,z))pos.z=z;
+near=SPOTS.find(q=>Math.hypot(pos.x-q[1],pos.z-q[2])<q[3])||null;$('act').hidden=!near;if(near)$('act').textContent=near[0]}
+function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;if(mode==='walk')walk(dt);if(film){reel(dt);if(!$('big').hidden)return drawBig()}
+if(hall.visible){C.position.set(SEAT.x,SEAT.y+2.25,SEAT.z);C.rotation.set(-.05+offY,offX,0,'YXZ')}else{C.position.set(pos.x,2.5,pos.z);C.rotation.set(pitch,yaw,0,'YXZ')}R.render(S,C)}
+requestAnimationFrame(loop);
+setTimeout(()=>{beside();ui('YOUR LAWYER','Translated: Third floor. The cinema. Buy a ticket on the left, snacks on the right. You are paying.',[['Okay',explore]])},500);
+</script></body></html>
