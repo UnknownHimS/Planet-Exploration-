@@ -6,7 +6,7 @@
 #sub b{display:block;margin-bottom:6px}#sub p{margin:0 0 12px;font-size:16px;line-height:1.4}
 button{font:bold 14px monospace;color:#eef4ff;background:#1a2748e6;border:3px solid #8fb4e8;border-radius:4px;padding:10px 16px;margin:3px}
 #score{position:fixed;top:calc(8px + env(safe-area-inset-top));left:8px;right:8px;text-align:center;background:#060a18e0;border:3px solid #8fb4e8;padding:8px;font-size:16px}[hidden]{display:none!important}</style></head><body>
-<div id="score" hidden></div><div id="sub" hidden><b id="who"></b><p id="line"></p><div id="btns"></div></div>
+<div id="lt" style="position:fixed;left:0;right:0;top:0;height:0;background:#000;pointer-events:none"></div><div id="lb" style="position:fixed;left:0;right:0;bottom:0;height:0;background:#000;pointer-events:none"></div><div id="score" hidden></div><div id="sub" hidden><b id="who"></b><p id="line"></p><div id="btns"></div></div>
 <style>#act{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom));white-space:nowrap}
 #cook{position:fixed;inset:0;background:#f4f4f2;color:#111;text-align:center;overflow:auto;padding:calc(16px + env(safe-area-inset-top)) 10px 20px;font-size:16px}
 #board{position:relative;margin:12px auto;width:min(94vw,420px);min-height:340px;background:#e3bd7e;border:6px solid #c99c58;border-radius:12px;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:10px;padding:10px;box-sizing:border-box}
@@ -40,14 +40,15 @@ for(const x of[-4.8,-2])box(.45,3.6,.2,x,3.2,-8.55,0xa01838);
 box(2.6,.7,3.8,-4,.35,-5.5,0x7a4a20);box(2.5,.3,3.6,-4,.8,-5.5,0xf4eee0);box(2.55,.35,2.2,-4,.9,-4.7,0x8a1850);box(1.6,.25,.6,-4,1.05,-7,0xffffff);
 for(const x of[-5.2,-2.8])for(const z of[-7.3,-3.7])box(.15,3.8,.15,x,1.9,z,0xd8aa40);box(2.6,.2,3.8,-4,3.8,-5.5,0x8a1850);
 // door and chandelier
-box(1.8,3.6,.1,2.9,1.8,-8.75,0x3a1c10);orb(.08,.08,.08,2.4,1.8,-8.65,0xffd060);box(.06,1,.06,0,5.5,-4,0xd8aa40);box(1.6,.1,1.6,0,5,-4,0xd8aa40);
+box(1.8,3.6,.02,2.9,1.8,-8.79,0x0a0408);const door=group(3.8,0,-8.72);box(1.8,3.6,.08,-.9,1.8,0,0x3a1c10,door);orb(.08,.08,.08,-1.4,1.8,.1,0xffd060,door);box(.06,1,.06,0,5.5,-4,0xd8aa40);box(1.6,.1,1.6,0,5,-4,0xd8aa40);
 for(const x of[-.7,.7])for(const z of[-4.7,-3.3])add(ball,lit(0xfff0b0),x,5.2,z,.14,.18,.14);
 // your lawyer
 const her=group(2.9,0,-8.2);
 add(new T.CylinderGeometry(.3,.75,1.7,10),lam(0xf6f6ff),0,.85,0,1,1,1,her);add(new T.CylinderGeometry(.3,.26,.75,10),lam(0xf6f6ff),0,2.05,0,1,1,1,her);
 const head=group(0,2.75,0,her);orb(.33,.4,.32,0,0,0,0xd8d6e8,head);orb(.39,.37,.34,0,.12,-.09,0xf4f4fc,head);box(.7,1.5,.2,0,-.68,-.26,0xf4f4fc,head);
 for(const s of[-1,1]){box(.14,1.3,.15,s*.35,-.52,.06,0xf4f4fc,head);box(.035,.55,.035,s*.23,.65,-.05,0x6a6880,head).rotation.z=-s*.45;orb(.05,.05,.05,s*.36,.9,-.05,0xc8aa68,head);
-orb(.075,.03,.035,s*.12,.02,.3,0x3a3a68,head);box(.19,.95,.21,s*.42,1.9,0,0xf6f6ff,her).rotation.z=s*.12}
+orb(.075,.03,.035,s*.12,.02,.3,0x3a3a68,head);}
+const arms=[-1,1].map(s=>{const sh=group(s*.4,2.33,0,her);box(.18,.58,.2,0,-.27,0,0xf6f6ff,sh);const el=group(0,-.54,0,sh);box(.15,.5,.16,0,-.24,0,0xf6f6ff,el);orb(.09,.11,.09,0,-.54,0,0xd8d6e8,el);return{sh,el,s}});
 // food: brisls (raw, then cooked)
 const tray=group(0,1.6,.65,her);box(1,.06,.6,0,0,0,0xd8aa40,tray);const raw=group(0,.25,0,tray),cooked=group(0,.1,0,tray);cooked.visible=false;
 orb(.24,.22,.24,0,0,0,0x78c850,raw);for(const s of[-1,1])orb(.2,.24,.1,s*.16,0,0,0x4a9a48,raw).rotation.z=-s*.4;orb(.1,.1,.1,0,.2,0,0xb070d0,raw);
@@ -61,9 +62,9 @@ let mode='talk',view=[0,2,-7],eye=[0,2.4,.3],at=[2.9,0,-8.2],t=0;
 const HER=[-.5,2.3,-3.2],FOOD=[-.4,1.7,-2.6];
 function ui(who,text,buttons){$('sub').hidden=false;$('who').textContent=who;$('who').style.color=who==='YOU'?'#eef4ff':'#8dffd0';$('line').textContent=text;$('btns').textContent='';
 for(const[l,f]of buttons){const b=document.createElement('button');b.textContent=l;b.onclick=f;$('btns').append(b)}}
-function talk(list,then){let i=0;const n=()=>{if(i>=list.length)return then();const[w,text,v,fx]=list[i++];if(v)view=v;if(fx)fx();
+function talk(list,then){let i=0;const n=()=>{if(i>=list.length)return then();if(typeof list[i]==='function'){mode='talk';return list[i++](n)}const[w,text,v,fx]=list[i++];if(v)view=v;if(fx)fx();
 ui({H:'YOUR LAWYER',Y:'YOU',N:'PLUTO NEWS',G:'GUARD'}[w]||'',/[HNG]/.test(w)?'Translated: '+text:text,[['Next',n]])};n()}
-function menu(){mode='talk';view=HER;eye=[0,2.4,.3];pong.visible=false;tray.visible=true;$('score').hidden=true;at=[-.5,0,-3.2];
+function menu(){mode='talk';face=null;sit=0;view=HER;eye=[0,2.4,.3];pong.visible=false;tray.visible=true;$('score').hidden=true;at=[-.5,0,-3.2];
 ui('YOUR LAWYER','Translated: We have four hours. What should we do?',[['Logic games',()=>logic(0,0)],['Pluto fun facts',facts],['Play ping pong',startPong],['Rest',rest]])}
 const Q=[['A guard tells the truth on odd days and lies on even days. He says “Today is an even day.” Can he say that?',['Yes','No'],1],
 ['Three boxes: gold, silver, iron. One holds the key. Only one label is true. Gold: “Key is here.” Silver: “Key is not here.” Iron: “Key is not in gold.” Where is it?',['Gold','Silver','Iron'],1],
@@ -87,21 +88,84 @@ if(bz>-.7||bz<-4.7){bz>-.7?you++:me++;board();if(me>=5||you>=5)return finish();s
 pb.position.set(bx,1.13+Math.abs(Math.cos((bz+2.7)*2))*.35,bz)}
 const el=R.domElement,drag=e=>{if(mode==='pong')mine.position.x=Math.max(-.75,Math.min(.75,(e.clientX/innerWidth-.5)*2))};el.onpointerdown=el.onpointermove=drag;
 const look=new T.Vector3(0,2,-7);C.position.set(...eye);
-setTimeout(()=>talk([['','Hours later, you wake up in a royal bedroom inside the king’s castle.',[-2,1.8,-6]],['H','It’s me. I brought you food.',[1,2,-6],()=>at=[-.5,0,-3.2]],['Y','What is that? A cabbage?',FOOD],['H','Brisls. It is a vegetable, close to your cabbage. Let me cook it.',FOOD],['','She steams it with a little salt. The room smells warm.',FOOD,()=>{raw.visible=false;cooked.visible=true}],
-['H','I picked it because it is gentle, filling, and easy on a tired stomach.',HER],['H','Our doctors compared it with human samples. It is mostly water and fiber, with vitamin C, and no toxin your body cannot handle.',HER],['H','Cooking softens the tough fibers, so your body can digest it.',FOOD],['Y','Tastes better than prison.',FOOD],['H','The king is eating right now with five females. That takes at least four hours.',HER],['H','So ask me a question if you like, or pick something to do.',HER]],menu),800);
+function intro(){C.position.set(-4,1.55,-6.7);look.set(-4,4.3,-5.2);eye=[-4,1.55,-6.7];view=[-4,4.3,-5.2];lids(1);her.visible=false;tray.visible=true;
+act([pause(2),step(.5,p=>lids(1-p*.6),()=>$('sub').hidden=true),step(.3,p=>lids(.4+p*.6)),step(.9,p=>lids(1-p)),pause(.6),
+call(()=>{eye=[-2.6,2.5,-4.6];view=[2.9,2.3,-8.5]}),pause(1.3),step(.8,p=>door.rotation.y=p*1.8),
+call(()=>{her.position.set(2.9,0,-8.5);at=[2.9,0,-8.5];her.visible=true}),walkTo(1.4,-6),step(.6,p=>door.rotation.y=1.8*(1-p)),
+call(()=>{at=[-.5,0,-3.2];eye=[0,2.4,.3];view=HER}),arrive()],story);
+ui('','Hours later, you wake up in a royal bedroom inside the king’s castle.',[])}
+function story(){talk([['H','It’s me. I brought you food.',HER],['Y','What is that? A cabbage?',FOOD],['H','Brisls. It is a vegetable, close to your cabbage. Let me cook it.',FOOD],steamBrisls,
+['H','I picked it because it is gentle, filling, and easy on a tired stomach.',HER],['H','Our doctors compared it with human samples. It is mostly water and fiber, with vitamin C, and no toxin your body cannot handle.',HER],['H','Cooking softens the tough fibers, so your body can digest it.',FOOD],taste,['Y','Tastes better than prison.',FOOD],['H','The king is eating right now with five females. That takes at least four hours.',HER],['H','So ask me a question if you like, or pick something to do.',HER]],menu)}
 let last=performance.now();
-function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;const k=Math.min(1,dt*3);
+function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;run(dt);const k=Math.min(1,dt*3);
 const p=her.position,dx=at[0]-p.x,dz=at[2]-p.z,m=Math.hypot(dx,dz),step=Math.min(m,2.5*dt);if(m>.01){p.x+=dx/m*step;p.z+=dz/m*step}
-her.rotation.y=Math.atan2(-p.x,.3-p.z);p.y=m>.1?Math.abs(Math.sin(t*8))*.06:0;
-look.lerp(new T.Vector3(...view),k);C.position.lerp(new T.Vector3(...eye),k);C.lookAt(look.x,look.y-.45,look.z);if(mode==='walk')walk(dt);else $('stick').hidden=true;table.visible=!pong.visible;if(mode==='pong')play(dt);R.render(S,C)}
+const fx=m>.05?dx:(face?face[0]:C.position.x)-p.x,fz=m>.05?dz:(face?face[1]:C.position.z)-p.z;let turn=Math.atan2(fx,fz)-her.rotation.y;turn=Math.atan2(Math.sin(turn),Math.cos(turn));her.rotation.y+=turn*Math.min(1,dt*9);p.y=m>.1?Math.abs(Math.sin(t*8))*.06:-sit*.55;limbs(dt,m>.1);
+look.lerp(new T.Vector3(...view),k);C.position.lerp(new T.Vector3(...eye),k);C.lookAt(look.x,look.y-.45,look.z);if(mode!=='walk'){C.rotateZ(roll);C.rotateX(chew)}fxStep(dt);if(mode==='walk')walk(dt);else $('stick').hidden=true;table.visible=!pong.visible;if(mode==='pong')play(dt);R.render(S,C)}
 requestAnimationFrame(loop);
 
+// action engine: short steps played one after another
+let queue=[],cur=null,after=null,face=null,sit=0,pose='',roll=0,chew=0,channel='',steamAt=null,tvWait=0;
+const step=(d,u,s)=>({d,u,s}),pause=d=>({d}),call=s=>({d:0,s}),arrive=()=>({d:.1,end:()=>Math.hypot(her.position.x-at[0],her.position.z-at[2])<.05}),walkTo=(x,z)=>({d:.1,s:()=>at=[x,0,z],end:()=>Math.hypot(her.position.x-x,her.position.z-z)<.05});
+function act(list,then){$('sub').hidden=true;mode='talk';queue=list.slice();after=then;cur=null}
+function run(dt){if(!cur){if(!queue.length){if(after){const f=after;after=null;f()}return}cur=queue.shift();cur.t=0;if(cur.s)cur.s()}
+cur.t+=dt;const p=cur.d?Math.min(1,cur.t/cur.d):1;if(cur.u)cur.u(p*p*(3-2*p));if(p>=1&&(!cur.end||cur.end()))cur=null}
+const lids=v=>{for(const i of['lt','lb'])$(i).style.height=v*51+'%'};
+function limbs(dt,walking){const k=Math.min(1,dt*7),sw=Math.sin(t*8)*.35;
+for(const a of arms){const r=a.s>0;let x=.02,z=a.s*.12,e=-.1;
+if(tray.visible){x=-.35;z=0;e=-1.3}else if(walking){x=sw*a.s;e=-.3}
+if(pose==='stir'&&r){x=-.75+Math.sin(t*7)*.12;z=Math.cos(t*7)*.12;e=-.75}
+if(pose==='salt'&&r){x=-1.25;e=-.75+Math.sin(t*18)*.18}
+if(pose==='lean'){x=-.15;e=-.35}
+if(pose==='no'&&r){x=-.8;e=-1.7;z=Math.sin(t*9)*.35}
+if(sit&&!walking&&!pose){x=-.5;e=-1}
+if(sit&&pose){x=-.5;e=-1;if(r){if(pose==='scoop'){x=-.75;e=-.65}if(pose==='mouth'){x=-.85;e=-2.3;z=-.25}if(pose==='freeze'){x=-.8;e=-2.1}if(pose==='shh'){x=-.95;e=-2.35;z=-.45}}}
+a.sh.rotation.x+=(x-a.sh.rotation.x)*k;a.sh.rotation.z+=(z-a.sh.rotation.z)*k;a.el.rotation.x+=(e-a.el.rotation.x)*k}
+if(pose==='lean')head.rotation.x=.3;else if(pose==='no')head.rotation.y=Math.sin(t*9)*.3;else if(pose==='')head.rotation.set(0,0,0)}
+const eyesH=head.children.filter(o=>Math.abs(o.scale.x-.075)<.001),setEyes=v=>eyesH.forEach(o=>o.scale.y=.03*v);
+// your own hands (blue sleeves), placed wherever the thing you hold is
+S.add(C);const V=new T.Vector3(),V2=new T.Vector3();
+const hands=[-1,1].map(s=>{const g=group(s*.5,-1.3,-1,C);box(.09,.09,.55,s*.07,-.06,.3,0x2a60d0,g).rotation.set(.22,s*.22,0);orb(.065,.05,.075,0,0,0,0xe8b890,g);g.visible=false;return{g,s}});
+function follow(h,world){C.updateMatrixWorld();h.g.visible=true;C.worldToLocal(h.g.position.copy(world))}
+function hideHands(){hands.forEach(h=>h.g.visible=false)}
 // kitchen (grey cabinets, steel fridge, marble counter, wood stools)
 box(1.1,3.2,1.3,4.7,1.6,-6.3,0xaab0b6);box(.05,1.4,.08,4.12,2,-6.3,0x555a60);
 box(1,1,4.4,4.8,.5,-3.3,0xb8b4ae);box(1.1,.1,4.5,4.75,1.05,-3.3,0xf4f2ee);box(.6,1.2,4.4,5,3.4,-3.3,0xb8b4ae);
 box(.9,.08,1,4.75,1.14,-2.4,0x151515);box(1,1,.9,4.75,.55,-2.4,0x8a9096);
 box(2.2,1,.8,3.6,.5,-.6,0xe8e6e2);box(2.4,.1,1,3.5,1.05,-.6,0xf4f2ee);for(const x of[2.8,3.8]){box(.5,.12,.5,x,.8,.25,0x7a4a28);box(.08,.8,.08,x,.4,.25,0x111111)}
-for(const[z,c]of[[-4.6,0x50a848],[-4.1,0xb070d0],[-3.6,0xc05060]])orb(.22,.18,.22,4.55,1.28,z,c);
+const plants=[[-4.6,0x50a848],[-4.1,0xb070d0],[-3.6,0xc05060]].map(([z,c])=>orb(.22,.18,.22,4.55,1.28,z,c));box(.3,.18,.36,4.45,1.24,-4.35,0xd98a9a);
+// cooking pot, lid, flame, steam, salt
+const cyl=new T.CylinderGeometry(1,1,1,14),pot3=group(4.75,1.2,-2.4);pot3.visible=false;add(cyl,lam(0x4a5058),0,.13,0,.3,.26,.3,pot3);add(cyl,lam(0x8a5a30),0,.265,0,.27,.02,.27,pot3);
+for(const s of[-1,1])box(.12,.05,.08,s*.34,.2,0,0x222222,pot3);const lid3=group(0,.3,0,pot3);add(cyl,lam(0xaab0b6),0,0,0,.32,.04,.32,lid3);orb(.06,.05,.06,0,.06,0,0x222222,lid3);
+const flame=group(4.75,1.18,-2.4);flame.visible=false;for(let i=0;i<8;i++)add(ball,lit(i%2?0xff8020:0x50a0ff),Math.cos(i*.785)*.33,0,Math.sin(i*.785)*.33,.05,.1,.05,flame);
+const puffM=new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.35}),puffs=[...Array(12)].map((_,i)=>{const o=add(ball,puffM,0,-9,0,.07,.07,.07);o.visible=false;o.userData.a=i/12;return o});
+const salt=[...Array(14)].map((_,i)=>{const o=box(.022,.022,.022,0,-9,0,0xffffff);o.visible=false;o.userData.a=i/14;return o});let salting=false;
+function fxStep(dt){for(const o of puffs){const u=o.userData;u.a=(u.a+dt*.55)%1;o.visible=!!steamAt&&pot3.visible;if(o.visible){o.position.set(steamAt.x+Math.sin(u.a*9+u.a*20)*.12*u.a,steamAt.y+.35+u.a*1.1,steamAt.z+Math.cos(u.a*13)*.1*u.a);o.scale.setScalar(.04+u.a*.13)*1}}
+for(const o of salt){const u=o.userData;u.a=(u.a+dt*1.6)%1;o.visible=salting;if(salting)o.position.set(4.72+Math.sin(u.a*31)*.1,2.05-u.a*.6,-2.4+Math.cos(u.a*23)*.1)}
+for(const f of flame.children)f.scale.y=.07+Math.random()*.07;
+if(channel){tvWait-=dt;if(tvWait<=0){tvWait=.09;drawNews()}}}
+function drawNews(){const g=tvc.getContext('2d'),dot=(x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill()},bar=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)},s=Math.sin(t*6);
+const man=(x,y,c,head,run)=>{dot(x,y-62,18,head);bar(x-16,y-44,32,46,c);const l=run?Math.sin(t*14+x)*16:0;bar(x-14+l,y,10,30,c);bar(x+4-l,y,10,30,c)};
+bar(0,0,512,288,'#0a2a60');bar(0,210,512,30,'#24406a');let cap='';
+if(channel==='cowards'||channel==='flee'){const run=channel==='flee';for(let i=0;i<4;i++){const x=run?(i*140+t*190)%600-40:90+i*110+Math.sin(t*30+i)*3;man(x,180,'#d0d4e0','#e8b890',run);if(!run)dot(x+20,108+(t*40+i*13)%24,4,'#60d0ff');if(run)for(let j=1;j<4;j++)bar(x-30-j*14,130+j*14,16,4,'#fff')}if(run){bar(20,150-s*3,90,26,'#8a90a0');dot(65,185,9,'#ff8020')}cap=run?'HUMANS FLEE!':'HUMANS ARE COWARDS'}
+if(channel==='king'){man(256,185,'#8a1850','#8dd0a0');bar(232,88,48,14,'#ffd040');for(let i=0;i<3;i++)bar(232+i*19,74,10,16,'#ffd040');bar(272,135-Math.abs(s)*45,16,50,'#8a1850');dot(280,132-Math.abs(s)*45,12,'#8dd0a0');for(let i=0;i<6;i++)man(40+i*88+(i>2?32:0),215,'#405078','#8dd0a0');cap='OUR KING IS READY'}
+if(channel==='commander'){man(256,185,'#2a6048','#8dd0a0');bar(230,98,52,10,'#14301c');dot(244,150,6,'#ffd040');bar(272,128,34,12,'#2a6048');bar(276,114,12,18,'#8dd0a0');for(let i=0;i<14;i++)bar((i*83)%500,(i*47+t*90)%200,8,8,i%2?'#ffd040':'#ff70a0');cap='BRAVE COMMANDER'}
+if(channel==='guard'){man(200,185,'#408040','#8dd0a0');bar(180,100,40,12,'#205020');dot(200,132+Math.abs(Math.sin(t*12))*5,5,'#000');man(330,185,'#806090','#d8d6e8');bar(235,138+s*4,75,8,'#222');dot(232,141+s*4,13,'#444');cap='GUARD INTERVIEW'}
+bar(0,240,512,48,'#c01830');g.fillStyle='#fff';g.textAlign='center';g.font='bold 30px monospace';g.fillText(cap,256,273);if(t%1<.6)dot(30,30,9,'#ff3040');g.strokeStyle='#60d0ff';g.lineWidth=8;g.strokeRect(4,4,504,280);tvt.needsUpdate=true}
+// she cooks the brisls herself
+function steamBrisls(done){const leafs=group(0,0,0);for(let i=0;i<4;i++)orb(.1,.08,.1,i%2*.14-.07,0,(i>1)*.14-.07,i%2?0x4a9a48:0x78c850,leafs);leafs.visible=false;pot3.position.set(4.75,1.2,-2.4);lid3.position.set(0,.3,0);
+act([call(()=>{face=null;pot3.visible=true;eye=[2.3,3,-.5];view=[4.4,1.9,-2.6];at=[3.85,0,-2.85]}),arrive(),call(()=>{face=[4.75,-2.4];tray.visible=false}),pause(.6),
+step(.5,p=>lid3.position.set(p*.55,.3+Math.sin(p*Math.PI)*.3,-p*.2)),call(()=>{raw.visible=false;leafs.visible=true;pose='stir'}),step(.9,p=>{leafs.position.set(4.2,2.1,-2.7).lerp(V.set(4.75,1.45,-2.4),p);leafs.position.y+=Math.sin(p*Math.PI)*.35}),
+call(()=>{leafs.visible=false;pose='salt';salting=true}),pause(1.6),call(()=>{salting=false;pose=''}),step(.5,p=>lid3.position.set(.55*(1-p),.3+Math.sin(p*Math.PI)*.3,-.2*(1-p))),
+call(()=>{flame.visible=true;steamAt=pot3.position}),step(2.4,p=>{lid3.position.y=.3+Math.abs(Math.sin(p*60))*.035;lid3.rotation.z=Math.sin(p*47)*.05}),
+step(.6,p=>{lid3.rotation.z=0;lid3.position.set(p*.55,.3+p*.25,-.2*p)}),call(()=>pose='lean'),pause(1),call(()=>pose='stir'),pause(1.2),
+call(()=>{pose='';flame.visible=false;steamAt=null;cooked.visible=true;tray.visible=true;face=null}),pause(.5),
+call(()=>{pot3.visible=false;S.remove(leafs);at=[-.5,0,-3.2];eye=[0,2.4,.3];view=FOOD}),arrive(),pause(.3)],done)}
+function taste(done){const bit=box(.16,.09,.1,-9,0,0,0xa8d860),h=hands[1],from=()=>V.copy(cooked.children[1].position).applyMatrix4(cooked.matrixWorld);bit.visible=false;
+act([pause(.3),step(.8,p=>follow(h,V2.set(.6,1.3,-.8).lerp(from(),p))),call(()=>{bit.visible=true;cooked.children[1].visible=false}),
+step(.9,p=>{C.updateMatrixWorld();bit.position.copy(from()).lerp(V2.set(0,-.24,-.55).applyMatrix4(C.matrixWorld),p);follow(h,V.copy(bit.position).add(V2.set(.09,-.06,0)))}),
+call(()=>{bit.visible=false;S.remove(bit);hideHands()}),step(1.2,p=>chew=Math.sin(p*Math.PI*8)*.022),call(()=>chew=0)],done)}
+// blanket
+const blanket=box(2.5,.14,1.9,-4,1.2,-3.9,0xb02860);blanket.visible=false;
 // hologram TV
 const tvc=document.createElement('canvas');tvc.width=512;tvc.height=288;const tvt=new T.CanvasTexture(tvc);
 const tv=add(new T.PlaneGeometry(3,1.7),new T.MeshBasicMaterial({map:tvt,transparent:true,opacity:.85,side:2}),-4.9,2.4,-1);tv.rotation.y=Math.PI/2;box(.3,.15,1.2,-5.1,1.2,-1,0x222844);
@@ -109,7 +173,10 @@ function screen(a,b){const g=tvc.getContext('2d');g.fillStyle='#0a2a60';g.fillRe
 screen('TV OFF','');
 // dining table
 const table=group(0,0,-1.6);box(1.8,.1,1.1,0,1,0,0x5a2a18,table);for(const x of[-.8,.8])for(const z of[-.45,.45])box(.1,1,.1,x,.5,z,0xd8aa40,table);
-const dinner=group(0,1.08,0,table);dinner.visible=false;for(const z of[-.3,.3]){orb(.27,.03,.27,0,0,z,0xffffff,dinner);orb(.14,.07,.14,0,.04,z,0x8a4a20,dinner);box(.05,.02,.3,.38,0,z,0xc0c8d0,dinner);orb(.06,.02,.08,.38,0,z-.17,0xc0c8d0,dinner)}
+const dinner=group(0,1.08,0,table);dinner.visible=false;const plates=[-.3,.3].map(z=>{const g=group(0,0,z,dinner);orb(.27,.03,.27,0,0,0,0xffffff,g);const food=group(0,.04,0,g);orb(.15,.07,.15,0,0,0,0x8a4a20,food);for(let i=0;i<4;i++)box(.07,.05,.06,(i%2)*.12-.06,.05,(i>1)*.1-.05,0xc87850,food);return{g,food}});
+const spoon=(p)=>{const g=group(0,0,0,p);box(.035,.02,.26,0,0,.13,0xc0c8d0,g);orb(.06,.025,.075,0,0,-.03,0xc0c8d0,g);return g};
+const myS=spoon(S),myB=orb(.05,.04,.05,0,.04,-.03,0x8a4a20,myS),herS=spoon(arms[1].el);herS.position.set(0,-.55,.06);herS.rotation.x=1.2;const herBit=orb(.05,.04,.05,0,.04,-.03,0x8a4a20,herS);
+const ladle=orb(.11,.08,.11,0,-9,0,0x8a4a20);ladle.visible=myS.visible=herS.visible=false;
 const pos={x:0,z:.8},keys={};let yaw=0,cooked2=false,near='';
 onkeydown=e=>keys[e.code]=1;onkeyup=e=>keys[e.code]=0;
 const stick=$('stick'),knob=$('knob');let sid=null,sx=0,sy=0,lid=null,lx=0,ly=0,tyaw=0,tpitch=-.15,pitch=-.15;
@@ -130,25 +197,56 @@ const d=(a,b)=>Math.hypot(pos.x-a,pos.z-b);near=d(-3.8,-1)<2?'tv':d(3.6,-3.6)<2?
 $('act').hidden=!near;$('act').textContent={tv:'Turn on TV',food:cooked2?'':'Look at the food',eat:'Eat'}[near]||'';if(!$('act').textContent)$('act').hidden=true}
 function scene(target){eye=[pos.x,2.4,pos.z];view=target;look.set(...target);mode='talk';$('act').hidden=true}
 $('act').onclick=()=>{if(near==='tv')news();else if(near==='food')found();else eat()};
-function rest(){mode='talk';$('sub').hidden=true;pong.visible=false;tray.visible=false;at=[1.5,0,-5];eye=[-1.8,2.3,-4.5];view=[-4,1.2,-6];
-setTimeout(()=>{eye=[-4,1.6,-6.4];view=[-4,3.6,-3.5]},1800);
-setTimeout(()=>ui('','You lie down on the royal bed and rest.',[['Get up',()=>{pos.x=-1.8;pos.z=-3;yaw=tyaw=.9;free();ui('','Use the stick to walk. Swipe the screen to look around. Find the TV and the kitchen.',[['Okay',()=>$('sub').hidden=true]])}]]),3600)}
-function news(){scene([-4.9,2.4,-1]);talk([['N','Humans are cowards!',0,()=>screen('HUMANS ARE','COWARDS')],['N','Our king prepared for battle.',0,()=>screen('OUR KING','IS READY')],['N','Then the humans fled, because they noticed how advanced and superior we are.',0,()=>screen('HUMANS','FLEE!')],['N','The commander is praised for his bravery and loyalty to our planet.',0,()=>screen('BRAVE','COMMANDER')],['G','I don’t know the whole story, but our king is greater!',0,()=>screen('GUARD','INTERVIEW')],['Y','What is this propaganda?!']],free)}
-function found(){at=[3,0,-4.9];scene([4.2,1.6,-4]);talk([['','You find alien plants and meat from an alien animal.'],['Y','Hey, what is this made of?'],['H','That is meat from a Plutonian animal. Some parts are poisonous. Remove them carefully and it is okay.',[3.2,2.2,-4.8]],['Y','Then let me cook it.'],['H','You? ...I am not sure. If you miss one piece, you get very sick.'],['H','...Fine. I will watch you. Very closely.']],cutting)}
+function rest(){$('sub').hidden=true;mode='talk';pong.visible=false;tray.visible=false;face=null;at=[1.5,0,-5];
+const lift=p=>{for(const h of hands)follow(h,V.set(-4+h.s*.55,1.3,blanket.position.z-.9))};
+act([call(()=>{eye=[-2.2,2.5,-4.6];view=[-4,1.7,-6]}),pause(1.4),call(()=>{eye=[-3.5,2,-5.8];view=[-4,1.6,-7]}),pause(1.1),
+call(()=>{eye=[-4,1.75,-6.7];view=[-4,1.55,-4.8];blanket.visible=true;blanket.position.z=-3.9}),step(1,p=>roll=.5*Math.sin(p*Math.PI)),
+step(1.3,p=>{blanket.position.z=-3.9-p*1.7;lift(p)}),call(()=>{hideHands();view=[-4,4.3,-5.2]}),pause(1.2),step(1.4,p=>lids(p*.8)),step(.5,p=>lids(.8-p*.4)),step(1,p=>lids(.4+p*.6)),
+call(()=>ui('','Zzz...',[])),pause(2.2),call(()=>$('sub').hidden=true),step(1,p=>lids(1-p)),pause(.6),
+step(.8,p=>blanket.position.z=-5.6+p*1.7),call(()=>{blanket.visible=false;eye=[-2.6,2.4,-4.2];view=[0,2,-3]}),pause(1.3)],
+()=>{pos.x=-1.8;pos.z=-3;yaw=tyaw=.9;free();ui('','Use the stick to walk. Swipe the screen to look around. Find the TV and the kitchen.',[['Okay',()=>$('sub').hidden=true]])})}
+function news(){scene([-4.9,2.6,-1]);eye=[-.2,2.6,-1];const n=k=>()=>{channel=k};
+talk([['N','Humans are cowards!',0,n('cowards')],['N','Our king prepared for battle.',0,n('king')],['N','Then the humans fled, because they noticed how advanced and superior we are.',0,n('flee')],['N','The commander is praised for his bravery and loyalty to our planet.',0,n('commander')],['G','I don’t know the whole story, but our king is greater!',0,n('guard')],['Y','What is this propaganda?!']],()=>{channel='';screen('TV OFF','');free()})}
+function found(){at=[3.9,0,-4.85];face=[4.6,-4.1];scene([4.55,1.75,-4.1]);eye=[2,2.75,-4.1];const h=hands[1],leaf=plants[2];
+talk([next=>act([pause(1),step(.7,p=>follow(h,V.set(2.6,1.6,-3.6).lerp(V2.set(4.55,1.3,-3.6),p))),
+step(.9,p=>{leaf.position.set(4.55,1.28,-3.6).lerp(V.set(3.2,2.05,-3.85),p);follow(h,leaf.position)}),step(1.2,p=>{leaf.rotation.y=p*6;follow(h,leaf.position)}),
+step(.8,p=>{leaf.position.set(3.2,2.05,-3.85).lerp(V.set(4.55,1.28,-3.6),p);follow(h,leaf.position)}),call(hideHands)],next),
+['','You find alien plants and meat from an alien animal.'],['Y','Hey, what is this made of?'],['H','That is meat from a Plutonian animal. Some parts are poisonous. Remove them carefully and it is okay.',[3.9,2.4,-4.6]],['Y','Then let me cook it.'],['H','You? ...I am not sure. If you miss one piece, you get very sick.'],
+next=>act([call(()=>{pose='no'}),pause(1.4),call(()=>pose='')],next),['H','...Fine. I will watch you. Very closely.']],cutting)}
 const cbox=$('board'),ctext=t=>$('ctext').textContent=t;
 function el2(tag,cls,text,parent=cbox){const e=document.createElement(tag);e.className=cls;e.textContent=text;parent.append(e);return e}
 function cutting(){$('sub').hidden=true;$('cook').hidden=false;cbox.textContent='';ctext('Hold each purple poison sac to cut it out carefully.');
 const m=el2('div','','');m.id='meat';let left=3;for(const[x,y]of[[30,30],[140,50],[80,100]]){const b=el2('button','poison','',m);b.style.left=x+'px';b.style.top=y+'px';let h;
 b.onpointerdown=()=>{b.style.opacity=.4;h=setTimeout(()=>{b.remove();if(!--left)stove()},700)};b.onpointerup=b.onpointerleave=b.onpointercancel=()=>{clearTimeout(h);b.style.opacity=1};b.oncontextmenu=e=>e.preventDefault()}}
-function stove(){cbox.textContent='';ctext('All poison removed. Now light the stove.');el2('button','','Turn on stove').onclick=ingredients}
+function stove(){cbox.textContent='';ctext('All poison removed. Now light the stove.');el2('button','','Turn on stove').onclick=()=>{flame.visible=true;pot3.visible=true;ingredients()}}
 function ingredients(){cbox.textContent='';ctext('The pot is hot. Tap everything to put it in.');let left=8;
 for(const[n,c]of[['Alien meat','#e8a0a8'],['Soy sauce','#a07050'],['Vinegar','#f4f0d8'],['Garlic','#f4e8c0'],['Pepper','#908078'],['Bay leaves','#a0a870'],['Onion','#ffffff'],['Water','#c8e8f8']]){const b=el2('button','bowl',n);b.style.background=c;b.onclick=()=>{b.remove();if(!--left)stir()}}}
 function stir(){cbox.textContent='';const pot=el2('div','','Stir in circles');pot.id='pot';let n=0,last=null,done=false;ctext('Mix until it all dissolves.');
 pot.onpointerdown=e=>{pot.setPointerCapture(e.pointerId);last=e};pot.onpointerup=pot.onpointercancel=()=>last=null;
 pot.onpointermove=e=>{if(!last||done)return;n+=Math.hypot(e.clientX-last.clientX,e.clientY-last.clientY);last=e;const q=Math.min(100,n/25|0);pot.textContent=q+'% dissolved';pot.style.transform='rotate('+n/3+'deg)';if(q>=100){done=true;setTimeout(served,700)}}}
-function served(){$('cook').hidden=true;cooked2=true;at=[1,0,-3.4];scene([1,2.2,-3.4]);talk([['H','You would make a great husband. But I still cannot know for sure it is not harmful.'],['Y','Only one way to find out. Come to the table.']],free)}
-function eat(){dinner.visible=true;at=[0,0,-2.8];scene([0,1.5,-2]);eye=[0,2.4,.3];$('act').hidden=true;talk([['','You set two plates and two spoons, then serve the food.'],['H','You first.'],['Y','Mmm. It’s good. And I’m still alive.'],['H','...Okay. This is delicious. Do not tell the king.',[0,2,-2.6]]],next13)}
+function served(){$('cook').hidden=true;cooked2=true;at=[3.7,0,-3.3];her.position.set(3.7,0,-3.3);face=[4.75,-2.4];scene([4.6,1.7,-2.4]);eye=[2.3,2.9,-1.2];flame.visible=true;pot3.visible=true;pot3.position.set(4.75,1.2,-2.4);
+talk([next=>act([step(.8,p=>{steamAt=pot3.position;lid3.position.set(p*.1,.3+p*.5,0);follow(hands[1],V.set(pot3.position.x+p*.1-.05,pot3.position.y+.42+p*.5,-2.4))}),call(()=>pose='lean'),pause(1.8),
+step(.6,p=>{lid3.position.set(.1*(1-p),.8-.5*p,0);follow(hands[1],V.set(pot3.position.x,pot3.position.y+.42+.5*(1-p),-2.4))})],next),
+['H','You would make a great husband. But I still cannot know for sure it is not harmful.',[3.9,2.3,-3]],['Y','Only one way to find out. Come to the table.'],
+next=>act([call(()=>{flame.visible=false;pose='';face=null;at=[1.6,0,-3.3];eye=[1.6,2.8,.4];view=[2.4,1.7,-2]}),
+step(2.4,p=>{pot3.position.set(4.75-4.2*p,1.2+Math.sin(p*Math.PI)*.8,-2.4+.8*p);steamAt=pot3.position;for(const h of hands)follow(h,V.copy(pot3.position).add(V2.set(h.s*.36,.1,.1)))}),call(hideHands),pause(.8)],next)],free)}
+function eat(){$('act').hidden=true;$('sub').hidden=true;mode='talk';tray.visible=false;at=[0,0,-2.55];face=[0,0];cooked2=true;
+dinner.visible=true;plates.forEach(o=>{o.g.visible=false;o.food.scale.set(.02,.02,.02)});myS.visible=false;herS.visible=false;herBit.visible=false;
+pot3.visible=true;pot3.position.set(.55,1.2,-1.6);lid3.position.set(0,.3,0);steamAt=pot3.position;eye=[0,2.45,-.2];view=[0,1.8,-1.9];
+const home=[[0,1.08,-1.9],[0,1.08,-1.3]];
+const put=i=>step(1,p=>{const o=plates[i];o.g.visible=true;o.g.position.set(0,0,i?.3:-.3);o.g.position.x=(1-p)*.9;o.g.position.y=Math.sin(p*Math.PI)*.35;follow(hands[1],V.set(o.g.position.x+.25,1.12+o.g.position.y,home[i][2]))});
+const serve=i=>step(.9,p=>{const k=Math.sin(p*Math.PI),o=plates[i];lid3.position.y=.3+.4*Math.min(1,p*4);V.set(.55,1.45,-1.6).lerp(V2.set(...home[i]).setY(1.3),p);V.y+=k*.45;ladle.visible=true;ladle.position.copy(V);follow(hands[1],V2.copy(V).setY(V.y+.25));if(p>.7)o.food.scale.setScalar((p-.7)/.3)});
+const mouth=()=>V2.set(0,-.3,-.55).applyMatrix4(C.matrixWorld);
+const bite=()=>[step(.6,p=>{myS.visible=true;myB.visible=p>.6;myS.position.set(.25,1.3,-1.1).lerp(V.set(0,1.18,-1.3),p);follow(hands[1],V.copy(myS.position).add(V2.set(.14,0,.16)));if(p>.6)plates[1].food.scale.y-=.006}),
+step(.8,p=>{C.updateMatrixWorld();myS.position.set(0,1.18,-1.3).lerp(mouth(),p);follow(hands[1],V.copy(myS.position).add(V2.set(.12,-.03,.08)))}),
+call(()=>{myB.visible=false}),step(.9,p=>{chew=Math.sin(p*Math.PI*6)*.02;follow(hands[1],V.set(.3,1.4,-.8))})];
+const herBite=d=>[step(d,p=>{pose='scoop';herS.visible=true;herBit.visible=p>.6}),step(d,p=>{pose='mouth'}),pause(d*.5),call(()=>{herBit.visible=false;plates[0].food.scale.multiplyScalar(.9)}),step(d,p=>{head.rotation.x=Math.sin(p*Math.PI*4)*.09})];
+act([call(()=>sit=1),arrive(),pause(.5),put(0),put(1),serve(0),serve(1),call(()=>{ladle.visible=false;lid3.position.y=.3;hideHands()}),pause(.5)],()=>
+talk([['H','You first.',[0,1.8,-1.9]],next=>act([...bite(),call(hideHands),pause(.4)],next),['Y','Mmm. It’s good. And I’m still alive.'],
+next=>act([pause(.6),...herBite(.9),call(()=>pose='freeze'),step(1.4,p=>{head.rotation.z=Math.sin(p*Math.PI)*.22;setEyes(1+Math.min(1,p*4)*1.8)}),...herBite(.35),...herBite(.3),...herBite(.25),call(()=>{setEyes(1);head.rotation.set(0,0,0);herS.visible=false;pose='shh'}),pause(.6)],next),
+['H','...Okay. This is delicious. Do not tell the king.',[0,1.8,-1.9]]],()=>{pose='';next13()}))}
 // same way part 9 moves on: jump by itself, with a button if it doesn't
 function next13(){$('sub').hidden=true;setTimeout(()=>{location.href='pluto13.html#13';setTimeout(()=>{const l=document.createElement('a');l.href='pluto13.html#13';l.textContent='Continue to part 13';
 l.style.cssText='position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:9;white-space:nowrap;background:#161c33;color:#fff;border:3px solid #8fb4e8;padding:14px 18px';document.body.append(l)},2000)},1100)}
+intro();
 </script></body></html>
