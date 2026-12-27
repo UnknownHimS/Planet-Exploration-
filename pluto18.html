@@ -17,7 +17,7 @@ button{font:bold 14px system-ui;color:#eef4ff;background:#1a1d33ee;border:2px so
 #quit{position:fixed;top:calc(8px + env(safe-area-inset-top));right:8px;margin:0;padding:8px 12px}#hurt{position:fixed;inset:0;background:#f01030;opacity:0;pointer-events:none}
 #vrend{position:absolute;left:0;right:0;top:40%;text-align:center}[hidden]{display:none!important}#zap{position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle,#b060ff55,#6010c0ee);opacity:0;z-index:5}#end{position:fixed;inset:0;background:#000;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center}#big{position:fixed;inset:0;background:#000;z-index:25}#big canvas{width:100%;height:100%}</style></head><body>
 <div id="helmet"></div><div id="hud" hidden></div>
-<div id="sub" hidden><b id="who"></b><p id="line"></p><div id="btns"></div></div>
+<div id="sfx" style="position:fixed;left:0;right:0;top:18%;text-align:center;font:bold 34px monospace;color:#fff;text-shadow:0 0 8px #c02040,3px 3px 0 #000;pointer-events:none"></div><div id="sub" hidden><b id="who"></b><p id="line"></p><div id="btns"></div></div>
 <div id="stick" hidden><div id="knob"></div></div><button id="act" hidden></button><div id="fade" style="opacity:1"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -80,20 +80,20 @@ for(let i=0;i<4;i++)B(640,985+i*14,765,999+i*14,.3-i*.06,0x5a545e,false);
 B(420,1035,490,1112,3,0x2a262e);B(912,1035,982,1112,3,0x2a262e);
 for(const[px,py]of[[0,0],[-9,9],[9,9]]){const l=new T.PointLight(0xff2838,.9,16);l.position.set(px,3.5,py);hall.add(l)}
 // ---------- the black robes ----------
-function robe(x,z,k=1,p=hall){const g=group(x,0,z,p);g.scale.set(k,k,k);add(new T.CylinderGeometry(.28,.72,2.2,10),lam(0x16101e),0,1.1,0,1,1,1,g);orb(.38,.42,.38,0,2.45,0,0x100a18,g);add(ball,lit(0x000000),0,2.43,.24,.24,.27,.17,g);for(const s of[-1,1]){add(ball,lit(0xff1828),s*.09,2.48,.41,.05,.035,.03,g);const a=box(.18,.95,.2,s*.44,1.55,0,0x1c1428,g);a.rotation.z=s*.2;g['arm'+s]=a}box(.5,.1,.08,0,2.02,.3,0x80101c,g);return g}
+function robe(x,z,k=1,p=hall){const g=group(x,0,z,p);g.scale.set(k,k,k);add(new T.CylinderGeometry(.28,.72,2.2,10),lam(0x16101e),0,1.1,0,1,1,1,g);orb(.38,.42,.38,0,2.45,0,0x100a18,g);add(ball,lit(0x000000),0,2.43,.24,.24,.27,.17,g);for(const s of[-1,1]){add(ball,lit(0xff1828),s*.09,2.48,.41,.05,.035,.03,g);const a=group(s*.4,2,0,g);box(.18,.95,.2,s*.04,-.45,0,0x1c1428,a);orb(.09,.11,.09,s*.04,-.98,0,0x8a86a0,a);a.rotation.z=s*.2;(g.arms=g.arms||[]).push(a)}box(.5,.1,.08,0,2.02,.3,0x80101c,g);return g}
 const face=(g,x,z)=>g.rotation.y=Math.atan2(x-g.position.x,z-g.position.z);
 const leader=robe(0,-7,1.75);box(1.1,.12,.12,0,2.85,.1,0xc02838,leader);for(const x of[-.35,0,.35])add(cone,lam(0xc02838),x,3,.05,.09,.32,.09,leader);
 const ring=[[-6,-4],[-4.5,-5.5],[4.5,-5.5],[6,-4],[-7,0],[7,0],[-6,4],[6,4],[-3.5,6],[3.5,6]].map(([x,z])=>robe(x,z));ring.forEach(g=>face(g,0,2));
 // your lawyer
-function lady(p){const g=group(0,0,0,p);add(new T.CylinderGeometry(.3,.75,1.7,14),lam(0xf6f6ff),0,.85,0,1,1,1,g);add(new T.CylinderGeometry(.3,.26,.75,14),lam(0xf6f6ff),0,2.05,0,1,1,1,g);orb(.33,.4,.32,0,2.75,0,0xd8d6e8,g);orb(.39,.37,.34,0,2.87,-.09,0xf4f4fc,g);box(.7,1.5,.2,0,2.07,-.26,0xf4f4fc,g);for(const k of[-1,1]){orb(.075,.035,.035,k*.12,2.77,.3,0x3a3a68,g);box(.19,.95,.21,k*.42,1.9,0,0xf6f6ff,g).rotation.z=k*.12}return g}
+function lady(p){const g=group(0,0,0,p);add(new T.CylinderGeometry(.3,.75,1.7,14),lam(0xf6f6ff),0,.85,0,1,1,1,g);add(new T.CylinderGeometry(.3,.26,.75,14),lam(0xf6f6ff),0,2.05,0,1,1,1,g);orb(.33,.4,.32,0,2.75,0,0xd8d6e8,g);orb(.39,.37,.34,0,2.87,-.09,0xf4f4fc,g);box(.7,1.5,.2,0,2.07,-.26,0xf4f4fc,g);for(const k of[-1,1]){orb(.075,.035,.035,k*.12,2.77,.3,0x3a3a68,g);const a=group(k*.4,2.33,0,g);box(.19,.95,.21,k*.02,-.44,0,0xf6f6ff,a);orb(.09,.11,.09,k*.02,-.98,0,0xd8d6e8,a);a.rotation.z=k*.12;(g.arms=g.arms||[]).push(a)}return g}
 const her=lady(hall);her.position.set(2.3,0,-.5);face(her,leader.position.x,leader.position.z);
 // ---------- the five powers ----------
 const fx=group(0,0,0,hall),bits=[];for(let i=0;i<40;i++){const b=add(ball,lit(0xffffff),0,0,0,.1,.1,.1,fx);b.visible=false;bits.push(b)}
-const POW={water:0x40b0ff,land:0xa87838,fire:0xff6018,wind:0xc8ffe8,paralyze:0xb050ff};let power=null,powerT=0;
+let pc=[0,-2.5];const POW={water:0x40b0ff,land:0xa87838,fire:0xff6018,wind:0xc8ffe8,paralyze:0xb050ff};let power=null,powerT=0;
 function cast(k){power=k;powerT=0;bits.forEach(b=>{b.material=lit(POW[k]);b.visible=true})}
 function powers(dt){if(!power)return;powerT+=dt;bits.forEach((b,i)=>{const a=i*.7+powerT*(power==='wind'?7:2.5),u=(i/40+powerT*.6)%1;let r=1.5,y=u*4,s=.12;
 if(power==='water'){r=1+u;y=2.2+Math.sin(u*6.28)*1.4}if(power==='land'){r=.6+(i%5)*.45;y=Math.min(1,powerT)*((i%4)*.35+.2);s=.25}if(power==='fire'){r=(1-u)*1.3;y=u*4.5;s=.22*(1-u)+.05}if(power==='wind'){r=.4+u*2;s=.07}if(power==='paralyze'){r=1.6;y=(i%8)*.45;s=.1}
-b.position.set(Math.cos(a)*r,y,-2.5+Math.sin(a)*r);b.scale.set(s,s,s)});if(powerT>7)endPower()}
+b.position.set(pc[0]+Math.cos(a)*r,y,pc[1]+Math.sin(a)*r);b.scale.set(s,s,s)});if(powerT>7)endPower()}
 function endPower(){power=null;bits.forEach(b=>b.visible=false)}
 // ---------- workshop corner: blueprint, food, beds, restroom ----------
 const bx=X(186),bz=Z(265);box(3.2,1,2.2,bx,.5,bz,0x4a3028);block(bx-1.6,bx+1.6,bz-1.1,bz+1.1);
@@ -116,6 +116,107 @@ const crew=[[-7,-2],[-3.2,-3],[3.2,-3],[7,-2],[-9,1],[9,1]].map(([x,z])=>{const 
 const lord=robe(-2.2,1,1.75,ice);face(lord,0,6);const her2=lady(ice);her2.position.set(2.3,0,1.5);face(her2,lord.position.x,lord.position.z);
 const dummies=[-10,0,10].map(x=>{const g=group(x,0,-52,ice);g.scale.set(2.6,2.6,2.6);add(new T.DodecahedronGeometry(1.6),lam(0x584878),0,1.8,0,1,1,1,g);add(ball,lit(0xff2030),-.5,2.2,1.4,.2,.14,.1,g);add(ball,lit(0xff2030),.5,2.2,1.4,.2,.14,.1,g);return g});
 const beamM=add(cube,lit(0xc070ff),0,0,0,1,1,1,ice),shell=add(ball,lit(0xff8020),0,0,0,1,1,1,ice),blast=add(ball,new T.MeshBasicMaterial({color:0xffb040,transparent:true,opacity:.6}),0,0,0,1,1,1,ice);beamM.visible=shell.visible=blast.visible=false;
+// ---------- the cavern around the hideout ----------
+const dm=new T.Object3D(),rock=new T.DodecahedronGeometry(1,0);
+function rocks(n,col,p,place){const m=new T.InstancedMesh(rock,lam(col),n);for(let i=0;i<n;i++){const[x,y,z,w,h,d]=place(i);dm.position.set(x,y,z);dm.scale.set(w,h,d);dm.rotation.set(i*1.7,i*.9,i*.4);dm.updateMatrix();m.setMatrixAt(i,dm.matrix)}m.frustumCulled=false;p.add(m);return m}
+const around=(i,n,ax,az)=>{const a=i/n*6.283,c=Math.cos(a),s=Math.sin(a),k=1/Math.max(Math.abs(c)/ax,Math.abs(s)/az);return[c*k,s*k]};
+for(const[n,col,y,pad,sz]of[[90,0x2c2634,1.5,0,3],[80,0x383042,5,1.5,3.4],[70,0x241f2c,9,.5,3.8]])rocks(n,col,hall,i=>{const[x,z]=around(i,n,31+pad,25+pad);return[x,y+(i%3)*.6,z,sz*(.8+(i%4)*.15),sz*(.9+(i%5)*.14),sz]});
+const roof=group(0,0,0,hall);add(new T.PlaneGeometry(70,58),new T.MeshBasicMaterial({color:0x100d16,side:2}),0,13,0,1,1,1,roof).rotation.x=Math.PI/2;
+for(let i=0;i<60;i++){const h=1.5+(i*7%9)*.4,c=add(cone,lam(i%2?0x3a3244:0x2a2432),((i*29)%54)-27,13-h/2,((i*17)%44)-22,.4+(i%3)*.2,h,.4+(i%3)*.2,roof);c.rotation.x=Math.PI}
+const crystals=[];for(let i=0;i<34;i++){const[x,z]=around(i,34,27.2,21.2),c=add(cone,lit(i%3?0xa050e0:0xe03858),x,.8+(i%4)*.2,z,.22,1.4+(i%4)*.5,.22,hall);c.rotation.z=((i%5)-2)*.18;crystals.push(c)}
+for(const x of[-9,9])for(const z of[-10,13]){cyl(.55,11,x*1.55,5.5,z,0x3e3848);box(1.8,.5,1.8,x*1.55,.25,z,0x4a4452);box(1.6,.5,1.6,x*1.55,10.8,z,0x4a4452);block(x*1.55-.7,x*1.55+.7,z-.7,z+.7)}
+for(const x of[-6,6]){for(let i=0;i<7;i++)box(.1,.45,.1,x,12.6-i*.5,-3,0x6a6670);add(cone,lam(0x2a2430),x,9.1,-3,.9,.8,.9,hall).rotation.x=Math.PI;flames.push(add(ball,lit(0xff7030),x,9.6,-3,.55,.6,.55,hall))}
+// ---------- people living here ----------
+const folk=(x,z,fx,fz,k=1,p=hall)=>{const g=robe(x,z,k,p);face(g,fx,fz);return g};
+// forge
+box(1.6,.9,.8,-14,.45,10,0x2a2830);box(2,.25,1,-14,1,10,0x6a6a74);box(2.4,2.4,1.6,-17,1.2,10,0x3a2a28);glow(1.4,.9,.1,-17,1,10.82,0xff7020);box(.8,3,.8,-17,3.8,10,0x2a2024);block(-18.3,-13,9,11);
+const smith=folk(-14,11.6,-14,10);box(.1,.7,.1,0,-1,.2,0x6a4426,smith.arms[1]);box(.3,.22,.22,0,-1.35,.2,0x9a9ca4,smith.arms[1]);const hot=glow(1,.12,.14,-14,1.19,10,0xff9030);
+for(let i=0;i<5;i++){box(.1,1.8,.1,-19.5,1,8.6+i*.45,0x6a4426);add(cone,lam(0xc0c8d8),-19.5,2.1,8.6+i*.45,.14,.4,.14,hall)}
+// training ring
+add(new T.TorusGeometry(3.2,.08,6,40),lit(0x8060c0),14,.1,10,1,1,1,hall).rotation.x=Math.PI/2;cyl(.2,2,16.2,1,10,0x6a4426);orb(.55,.55,.3,16.2,2.3,10,0xc8a060);block(15.8,16.6,9.6,10.4);
+const trainA=folk(12,8.8,16.2,10),trainB=folk(12,11.2,16.2,10),shotA=add(ball,lit(0x40b0ff),0,-9,0,.28,.28,.28,hall),shotB=add(ball,lit(0xff6018),0,-9,0,.28,.28,.28,hall);
+// kitchen
+cyl(1,1,13,.9,-4,0x2a2830);cyl(.9,.05,13,1.42,-4,0x60a040);for(const k of[-.6,.6])flames.push(add(ball,lit(0xff8020),13+k,.2,-4+k*.6,.22,.3,.22,hall));block(12,14,-5,-3);
+const chef=folk(13,-2.4,13,-4);box(.1,1,.1,0,-1.2,.1,0x8a6a30,chef.arms[1]);const soup=[0,1,2,3,4,5].map(()=>add(ball,new T.MeshBasicMaterial({color:0xd0e8d0,transparent:true,opacity:.35}),13,-9,-4,.2,.2,.2,hall));
+// war map of Ancient Truman
+box(3.4,.9,2.4,-13,.45,1,0x3a2620);block(-14.7,-11.3,-.2,2.2);
+flat(3.2,2.2,-13,.93,1,paint(384,264,g=>{g.fillStyle='#c8b080';g.fillRect(0,0,384,264);g.strokeStyle='#5a4020';g.lineWidth=4;g.beginPath();g.moveTo(20,200);g.bezierCurveTo(100,120,180,230,260,110);g.lineTo(340,60);g.stroke();for(let i=0;i<9;i++){const x=200+(i%3)*55,y=30+(i/3|0)*34;g.beginPath();g.moveTo(x-18,y+22);g.lineTo(x,y);g.lineTo(x+18,y+22);g.stroke()}g.fillStyle='#8a1020';g.font='bold 28px monospace';g.fillText('ANCIENT TRUMAN',110,252);g.fillText('X',320,55)}));
+const scout=folk(-13,3,-13,1);
+const sentries=[[-4,17,0,0],[4,17,0,0]].map(a=>folk(...a));sentries.forEach(g=>{cyl(.06,3.4,.75,1.7,.2,0x9a9ca4,g);add(cone,lit(0xb050ff),.75,3.6,.2,.16,.5,.16,g)});
+const SPOTS={forge:{name:'The forge',at:[-14,1.6,10],lines:[['S','A robe hammers a blade, then breathes on it. The steel drinks the fire.'],['H','No factory would give them steel. So they make their own.']]},
+train:{name:'Training ring',at:[14,1.8,10],lines:[['S','Water and fire hit the same target. It hisses into steam.'],['H','They train in pairs. Alone, one mistake and the power burns you.']]},
+soup:{name:'The kitchen',at:[13,1.4,-4],lines:[['S','Root soup. The cook ladles you a sip before you can ask.'],['H','Stolen rations? No. They grow these under the floor. Nobody up there knows.']]},
+map:{name:'War map',at:[-13,1,1],lines:[['S','Old trails, teeth marks, and one red X.'],['H','Every expedition stops at the same place. None of them drew the way back.']]}};
+// ---------- actors for the day ----------
+const casts=[0,1,2,3,4,5].map(()=>{const g=robe(0,0,1);g.visible=false;g.eyes=g.children.filter(o=>o.material===lit(0xff1828));return g});
+const lead2=robe(0,0,1.75);lead2.visible=false;const her3=lady(hall);her3.visible=false;
+const mini=[[2.8,.5,3.6,0,.35,0,0x1c1a24],[2.4,.6,3.2,0,.85,0,0x3a3048],[1.6,.6,1.6,0,1.45,.2,0x463a58],[.28,.28,2.2,0,1.5,-1.5,0x8a86a0],[.5,.5,.5,0,2,.2,0xb050ff]].map(([w,h,d,x,y,z,c])=>{const m=box(w,h,d,-16+x,y,-8.5+z,c);m.userData.y=y;m.visible=false;return m});
+const bigPlate=group(dx,-9,dz);cyl(.6,.06,0,0,0,0xf4eee0,bigPlate);orb(.45,.3,.45,0,.15,0,0xc87830,bigPlate);
+const wcDoor=group(wc[0]-.7,0,wc[1]+.18);box(1.4,2.2,.08,.7,1.1,0,0x6a4426,wcDoor);
+const spk=[...Array(14)].map(()=>{const o=add(cube,lit(0xffd040),0,-9,0,.08,.08,.08,hall);o.visible=false;return o});
+const sparks=(x,y,z,q)=>spk.forEach((o,i)=>{o.visible=q<1&&y>0;const a=i*2.4,r=q*(.5+(i%4)*.35);o.position.set(x+Math.cos(a)*r,y+Math.sin(q*3.14)*(.4+(i%3)*.4),z+Math.sin(a)*r)});
+// ---------- ice land: sky, mountains, the camp and the old gate ----------
+for(const[n,col,R0,h,w]of[[34,0x6a86b0,82,26,13],[40,0x9ab8d8,66,14,9]])for(let i=0;i<n;i++){const a=i/n*6.283+h,hh=h*(.6+(i*7%10)/14),x=Math.cos(a)*R0,z=Math.sin(a)*R0;add(cone,lam(col),x,hh/2,z,w,hh,w,ice);add(cone,lam(0xf4fbff),x,hh*.8,z,w*.42,hh*.42,w*.42,ice)}
+rocks(160,0xe4f4ff,ice,i=>{const a=i*2.4,r=12+(i*13)%48,x=Math.cos(a)*r,z=Math.sin(a)*r;return Math.abs(x)<16&&z<14?[x<0?x-16:x+16,.3,z,.7,.5,.7]:[x,.2,z,.4+(i%5)*.2,.25+(i%3)*.15,.5]});
+for(let i=0;i<24;i++){const x=(i%2?1:-1)*(31+(i*5)%17),z=-44+(i*11)%70,c=add(cone,new T.MeshLambertMaterial({color:0xa8e8ff,transparent:true,opacity:.75}),x,2+(i%3),z,.9,4+(i%3)*2,.9,ice);c.rotation.z=((i%5)-2)*.16}
+// Charon hangs huge and close
+add(ball,lam(0xb0a4a8),34,30,-74,11,11,11,ice);for(const[x,y,r]of[[30,33,2.4],[37,27,1.8],[33,25,1.3]])add(ball,lam(0x867a82),x,y,-64,r,r,.6,ice);
+const aurora=[0,1,2].map(k=>{const g=new T.PlaneGeometry(90,12,40,1),m=add(g,new T.MeshBasicMaterial({color:[0x40ffb0,0x60a0ff,0xc060ff][k],transparent:true,opacity:.14,side:2,depthWrite:false}),-10+k*10,30+k*5,-78+k*4,1,1,1,ice);return m});
+// gate of Ancient Truman
+for(const x of[-9,9]){I(4,22,4,x,11,-70,0x242838);I(5,2,5,x,22.5,-70,0x343a50);for(let y=4;y<20;y+=3.5)IG(1,1,.1,x,y,-67.9,0xff4058)}I(24,3,4,0,24,-70,0x242838);
+// camp
+for(const[x,z]of[[-16,6],[-18,-1],[16,6],[18,-1]]){add(cone,lam(0x6a1828),x,1.6,z,2.4,3.2,2.4,ice);IG(.7,1.2,.1,x+(x<0?1.6:-1.6),.6,z+.6,0xffb050)}
+const fires=[[-11,4],[11,4]].map(([x,z])=>{for(let i=0;i<4;i++)I(1.4,.22,.22,x,.15,z,0x4a2810);const f=add(cone,lit(0xff8020),x,.8,z,.5,1.3,.5,ice);[[x-1.8,z],[x+1.8,z]].forEach(([a,b])=>folk(a,b,x,z,1,ice));return f});
+const snowG=new T.BufferGeometry(),snowP=new Float32Array(1500);for(let i=0;i<500;i++){snowP[i*3]=(Math.random()-.5)*60;snowP[i*3+1]=Math.random()*24;snowP[i*3+2]=(Math.random()-.5)*60}snowG.setAttribute('position',new T.BufferAttribute(snowP,3));
+const snow=new T.Points(snowG,new T.PointsMaterial({color:0xffffff,size:.12}));snow.frustumCulled=false;ice.add(snow);
+// everything that keeps moving
+function world(dt){roof.visible=mode!=='map';
+if(hall.visible){const k=(t*1.3)%1;smith.arms[1].rotation.x=k<.7?-2.3*(k/.7):-2.3+1.7*((k-.7)/.3);if(k<.7&&k>.05)hot.scale.x=1;else hot.scale.x=1.15;
+chef.arms[1].rotation.x=-.9+Math.sin(t*3)*.2;chef.arms[1].rotation.z=.2+Math.cos(t*3)*.25;
+[[trainA,shotA,8.8,0],[trainB,shotB,11.2,.5]].forEach(([g,b,z,o])=>{const u=(t*.6+o)%1;g.arms.forEach(a=>a.rotation.x=u<.5?-1.5:-.4);b.position.set(u<.5?12.6+u*7:-99,1.8,z+(10-z)*u*2)});
+soup.forEach((o,i)=>{const u=(t*.4+i/6)%1;o.position.set(13+Math.sin(i*3+u*4)*.4,1.5+u*2,-4+Math.cos(i*5)*.3);o.scale.setScalar(.1+u*.25)});
+scout.arms[1].rotation.x=-.9+Math.sin(t*1.3)*.25;sentries.forEach((g,i)=>g.rotation.y=Math.PI+Math.sin(t*.5+i*3)*.6);crystals.forEach((c,i)=>c.scale.x=.22+Math.sin(t*2+i)*.04)}
+else{const a=snowG.attributes.position;for(let i=0;i<500;i++){let y=snowP[i*3+1]-dt*(1.2+i%3*.5);if(y<0)y+=24;snowP[i*3+1]=y;snowP[i*3]+=Math.sin(t+i)*dt*.6}if(a)a.needsUpdate=true;
+aurora.forEach((m,k)=>{const q=m.geometry&&m.geometry.attributes.position;if(!q)return;for(let i=0;i<q.count;i++)q.setZ(i,Math.sin(q.getX(i)*.12+t*.8+k*2)*4);q.needsUpdate=true});fires.forEach((f,i)=>f.scale.y=1.3+Math.sin(t*11+i)*.3)}
+orbStep(dt)}
+// ---------- action engine ----------
+let queue=[],cur=null,after=null;
+const tw=(d,u)=>({d,u}),hold=d=>({d}),go=f=>({d:0,s:f});
+function seq(list,then){$('sub').hidden=true;queue=list.slice();after=then;cur=null}
+function run(dt){if(!cur){if(!queue.length){if(after){const f=after;after=null;f()}return}cur=queue.shift();cur.t=0;if(cur.s)cur.s()}
+cur.t+=dt;const q=cur.d?Math.min(1,cur.t/cur.d):1;if(cur.u)cur.u(q*q*(3-2*q));if(q>=1)cur=null}
+const sfx=x=>$('sfx').textContent=x||'';
+const lid=['top','bottom'].map(e=>{const d=document.createElement('div');d.style.cssText='position:fixed;left:0;right:0;height:0;background:#000;pointer-events:none;z-index:1;'+e+':0';document.body.append(d);return d}),lids=v=>lid.forEach(d=>d.style.height=v*51+'%');
+$('sub').style.zIndex=2;
+const stroll=(g,a,b,d)=>tw(d,q=>{g.position.set(a[0]+(b[0]-a[0])*q,a[1]+(b[1]-a[1])*q+(q<1?Math.abs(Math.sin(q*d*9))*.08:0),a[2]+(b[2]-a[2])*q);g.rotation.y=Math.atan2(b[0]-a[0],b[2]-a[2])});
+const arms=(list,x)=>list.forEach(g=>g.arms.forEach(a=>a.rotation.x=x));
+const bow=list=>done=>{aim=HEAD.L();seq([tw(.8,q=>{list.forEach(g=>g.rotation.x=.32*q);arms(list,-.5*q)}),hold(.6),tw(.7,q=>{list.forEach(g=>g.rotation.x=.32*(1-q));arms(list,-.5*(1-q))}),hold(.2)],done)};
+// the sword he means
+const sword=group(0,-.98,.06,leader.arms[1]);box(.09,1.5,.03,0,-.8,0,0xe8eef8,sword);box(.46,.08,.08,0,-.05,0,0xf0d890,sword);box(.07,.24,.07,0,.1,0,0x3a2418,sword);sword.visible=false;
+function raiseSword(done){aim=[0,4.6,-7];offX=offY=0;seq([go(()=>sword.visible=true),tw(1,q=>leader.arms[1].rotation.x=-2.9*q),tw(.4,q=>{sparks(1.2,7,-7,q);sfx('SHIIING!')}),hold(.5)],done)}
+function lowerSword(done){seq([tw(.6,q=>leader.arms[1].rotation.x=-2.9*(1-q)),go(()=>{sword.visible=false;sfx()})],done)}
+const wave=add(new T.TorusGeometry(1,.06,6,40),lit(0xff3040),0,.2,-7,1,1,1,hall);wave.rotation.x=Math.PI/2;wave.visible=false;
+function rage(done){aim=HEAD.L();seq([tw(.6,q=>arms([leader],-2.7*q)),tw(.15,q=>{arms([leader],-2.7+2.4*q);leader.position.y=-.2*q}),go(()=>{flash=1.4;wave.visible=true;sfx('BOOOM!')}),
+tw(.9,q=>{const r=1+q*14;wave.scale.set(r,r,1);sparks(0,1,-5.5,q);}),go(()=>{wave.visible=false;sfx()}),tw(.4,q=>{arms([leader],-.3*(1-q));leader.position.y=-.2*(1-q)})],done)}
+// what Ancient Truman looks like, shown above the carpet
+const holo=group(0,0,-2.5,hall),hm=new T.MeshBasicMaterial({color:0xff5060,transparent:true,opacity:.7});add(new T.CylinderGeometry(3,3,.08,32),hm,0,.3,0,1,1,1,holo);
+for(let i=0;i<7;i++){const a=i*.9;add(cone,hm,Math.cos(a)*2.2,1+(i%3)*.3,Math.sin(a)*2.2,.5,1.4+(i%3)*.6,.5,holo)}
+const beast=group(0,.4,0,holo);add(ball,hm,0,1.4,0,1,.8,1.3,beast);add(ball,hm,0,2,1.3,.55,.5,.6,beast);for(const x of[-.6,.6]){for(const z of[-.7,.7])add(cube,hm,x,.5,z,.25,1,.25,beast);add(cone,hm,x*.6,2.6,1.3,.14,.8,.14,beast)}holo.visible=false;
+function showTruman(done){aim=[0,2.4,-2.5];offX=offY=0;seq([go(()=>holo.visible=true),tw(1.4,q=>{holo.scale.set(q,q,q);holo.rotation.y=q*2}),tw(1,q=>{beast.position.y=.4+Math.sin(q*3.14)*1.2;beast.rotation.x=-Math.sin(q*3.14)*.4;flash=q>.5&&q<.6?.5:flash;sfx(q>.4&&q<1?'GRAAAH!':'')}),hold(.4)],done)}
+function hideTruman(done){sfx();seq([tw(.5,q=>holo.scale.set(1-q*.99,1-q*.99,1-q*.99)),go(()=>holo.visible=false)],done)}
+// life force leaving them
+const orbs=ring.map((g,i)=>{const o=add(ball,lit(0xff90c0),0,-9,0,.18,.18,.18,hall);o.visible=false;return o});let pull=0,pullDir=0;
+function orbStep(dt){if(!pullDir&&!pull)return;pull=Math.max(0,Math.min(1,pull+pullDir*dt*.45));orbs.forEach((o,i)=>{const g=ring[i],u=pull&&(pull*1.6+i*.06)%1;o.visible=pull>0;const k=pullDir>0?u:pull;o.position.set(g.position.x*(1-k),2+k*.1+Math.sin(k*3.14)*(1+i%3*.5),g.position.z+(eye[2]-1.2-g.position.z)*k)});if(!pull)pullDir=0}
+function lifeForce(done){aim=[0,3,-4];offX=offY=0;pullDir=1;seq([tw(2.2,q=>{ring.forEach(g=>g.rotation.x=.22*q);leader.rotation.x=.16*q;arms(ring,-1.4*q);arms([leader],-1.4*q);chewShake=.004*q})],done)}
+function giveBack(){pullDir=-1;chewShake=0;ring.forEach(g=>g.rotation.x=0);leader.rotation.x=0;arms(ring,0);arms([leader],0)}
+// one robe per power, so you see who holds it
+function show(n,k){return done=>{const g=ring[[2,3,1,0,5][n]],x=g.position.x,z=g.position.z,hx=x*.55,hz=z*.55-1;endPower();aim=[hx,2.2,hz];offX=offY=0;
+seq([stroll(g,[x,0,z],[hx,0,hz],.9),go(()=>{face(g,eye[0],eye[2]);g.home=[x,z]}),tw(.35,q=>arms([g],-2.2*q)),go(()=>{pc=[hx,hz];cast(k);sfx(k.toUpperCase()+'!');flash=k==='land'?.7:flash}),hold(1.1),go(()=>sfx())],done)}}
+function calm(){endPower();pc=[0,-2.5];ring.forEach(g=>{if(g.home){g.position.set(g.home[0],0,g.home[1]);face(g,0,2);g.home=null}arms([g],0)})}
+function driveOut(done){const tk=tanks[2],z=tk.position.z;view([0,4,12],[0,6,-16]);seq([hold(.5),tw(1.8,q=>{tk.position.z=z+5*q;tk.position.y=Math.abs(Math.sin(q*30))*.08;chewShake=.006*Math.sin(q*3.14)}),go(()=>{chewShake=0;sfx('VRRRMM!')}),tw(1,q=>tk.turret.rotation.y=Math.sin(q*6.283)*.8),tw(1.4,q=>{tk.position.z=z+5-5*q}),go(()=>{sfx();tk.position.y=0})],done)}
+function bowAll(done){aim=HEAD.L();seq([tw(1,q=>{[...crew,lord].forEach(g=>g.rotation.x=.42*q)}),hold(.8)],done)}
+function riseAll(done){const list=[...crew,lord],o=list.map(g=>add(ball,lit(0xff90c0),g.position.x,2.4,g.position.z,.2,.2,.2,ice));seq([tw(.8,q=>list.forEach(g=>g.rotation.x=.42*(1-q))),tw(.5,q=>arms(list,-1.3*q)),tw(1.6,q=>o.forEach((b,i)=>{const g=list[i];b.position.set(g.position.x*(1-q),2.4+Math.sin(q*3.14)*2,g.position.z+(5.6-g.position.z)*q)})),go(()=>o.forEach(b=>ice.remove(b))),tw(.5,q=>arms(list,-1.3*(1-q)))],done)}
+let chewShake=0;
 // ---------- talking and camera ----------
 let mode='talk',yaw=0,pitch=0,offX=0,offY=0,curY=0,curP=0,t=0,last=performance.now(),near=false,opened=0,eye=[0,.6,4],aim=[0,8,1],drawn=0;
 const pos={x:0,z:3},keys={};
@@ -125,24 +226,24 @@ let outside=false;
 const HEAD={L:()=>outside?[-2.2,3.6,1]:[0,3.7,-7],H:()=>outside?[2.3,2.5,1.5]:[2.3,2.5,-.5],Y:null};
 const NAME={L:'LEADER OF THE BLACK ROBES',H:'YOUR LAWYER',Y:'YOU',S:''};
 function view(e,a){eye=e;aim=a;offX=offY=0}
-function talk(list,then){let i=0;const n=()=>{if(i>=list.length){$('sub').hidden=true;return then()}const[w,text,f]=list[i++];if(HEAD[w]){aim=HEAD[w]();offX=offY=0}if(f)f();
+function talk(list,then){let i=0;const n=()=>{if(i>=list.length){$('sub').hidden=true;return then()}if(typeof list[i]==='function'){mode='talk';$('sub').hidden=true;return list[i++](n)}const[w,text,f]=list[i++];if(HEAD[w]){aim=HEAD[w]();offX=offY=0}if(f)f();
 ui(NAME[w],w==='L'||w==='H'?'Translated: '+text:text,[['Next',n]])};n()}
 function fade(f){mode='talk';$('sub').hidden=true;$('fade').style.opacity=1;setTimeout(()=>{f();$('fade').style.opacity=0},900)}
 // ---------- the story ----------
 function meet(){view([0,2.5,3],HEAD.L());talk([
-['L','Forgive us for the sudden abduction.'],
+bow([leader]),['L','Forgive us for the sudden abduction.'],
 ['L','We are the Revolutionaries of Plutonium.'],
-['L','We are here to bring a sword to the government.'],
+raiseSword,['L','We are here to bring a sword to the government.'],lowerSword,
 ['Y','Okay, wait, but why? Are you upset with the government about something?'],
-['L','Upset? Haha! I am raging with emotion!',()=>{flash=1}],
+rage,['L','Upset? Haha! I am raging with emotion!'],
 ['L','Your government has a dark side. Even the commander does not know it. Only certain soldiers... and the king.'],
-['L','I want you to travel to Ancient Truman, the great land where the monsters live. Our existence will soon vanish.'],
+showTruman,['L','I want you to travel to Ancient Truman, the great land where the monsters live. Our existence will soon vanish.'],
 ['H','A long time ago, I heard stories about Ancient Truman. I thought they were only told to scare children.'],
-['L','We will give our remaining Life Force to you, and turn it into power.',()=>cast('paralyze')],
-['Y','Wait, wait, hold up! Are you crazy?! So you want to die?! Nahh, there must be another way to fight those things.',endPower],
+hideTruman,lifeForce,['L','We will give our remaining Life Force to you, and turn it into power.'],
+['Y','Wait, wait, hold up! Are you crazy?! So you want to die?! Nahh, there must be another way to fight those things.',giveBack],
 ['Y','What types of power do you have?'],
-['L','Water.',()=>cast('water')],['L','Land.',()=>cast('land')],['L','Fire.',()=>cast('fire')],['L','Wind.',()=>cast('wind')],['L','And paralysis. That one, you already met.',()=>cast('paralyze')],
-['Y','Woah!',endPower],
+show(0,'water'),['L','Water.'],show(1,'land'),['L','Land.'],show(2,'fire'),['L','Fire.'],show(3,'wind'),['L','Wind.'],show(4,'paralyze'),['L','And paralysis. That one, you already met.'],
+['Y','Woah!',calm],
 ['H','Woah? They froze my legs hours ago and you say woah. ...Fine. The fire one was pretty.'],
 ['Y','What if we create guns and grenades using magic?'],
 ['L','Okay, but we already have guns and grenades. What are you talking about?'],
@@ -154,13 +255,29 @@ function walkMode(){mode='walk';pos.x=-14;pos.z=-7;yaw=Math.atan2(-(bx-pos.x),-(
 function draft(){mode='talk';$('stick').hidden=$('act').hidden=true;drop();view([bx,4,bz+1.6],[bx,.6,bz+.3]);const parts=['Draw the hull','Draw the big cannon','Draw the light beam core'];
 const step=()=>{if(drawn<3)return ui('BLUEPRINT',drawn?'Good. Next part.':'A big tank. Where do you start?',[[parts[drawn],()=>{blueprint(++drawn);step()}]]);
 ui('BLUEPRINT','Light beam: it can paralyze, but it needs 2 seconds to cool down after every shot.',[['Show them',days]])};step()}
-const card=(e,a,title,text,then)=>fade(()=>{view(e,a);$('hud').textContent=title;setTimeout(()=>ui(title,text,[['Next',then]]),700)});
-function days(){card([0,7,-3],[bx,1,bz],'DAY 1','The black robes gather around the blueprint and build the first frame. Sparks, hammering, and a little fire magic.',()=>{
-card([dx,3.2,dz+4.5],[dx,1,dz],'DAY 1: SUPPER','Eat and drink. Your lawyer takes the biggest plate and says it is for "legal reasons".',()=>{
-card([wc[0],2.6,wc[1]+5],[wc[0],2,wc[1]],'DAY 1: RESTROOM','A long line. Even revolutionaries need the restroom. The leader waits for his turn like everyone else.',()=>{
-card([X(170),4,Z(765)+6],[X(170),.3,Z(765)],'DAY 1: SLEEP','Everyone sleeps. Ten pairs of red eyes close, one pair at a time.',()=>fade(goIce))})})})}
+function days(){const card=(e,a,title,setup,steps,text,then)=>fade(()=>{view(e,a);const c=[a[0]-e[0],a[1]-e[1],a[2]-e[2]];curY=Math.atan2(-c[0],-c[2]);curP=Math.atan2(c[1],Math.hypot(c[0],c[2]))-.06;$('hud').hidden=false;$('hud').textContent=title;casts.forEach(g=>{g.visible=false;g.rotation.set(0,0,0);g.position.y=0;g.arms.forEach((m,i)=>{m.rotation.x=0})});setup();seq(steps(),()=>ui(title,text,[['Next',then]]))});
+const put=(n,list)=>list.forEach(([x,z,fx,fz],i)=>{const g=casts[n+i];g.visible=true;g.position.set(x,0,z);face(g,fx,fz)});
+const site=[-16,-8.5];
+card([-10.5,5,-3],[-16,1,-9],'DAY 1: BUILD',()=>{mini.forEach(m=>m.visible=false);put(0,[[-20,-6,...site],[-12,-6,...site],[-19,-11,...site],[-13,-12,...site]])},
+()=>[tw(1.6,q=>{[[-20,-6,-17.8,-7.4],[-12,-6,-14.2,-7.4],[-19,-11,-17.8,-10],[-13,-12,-14.2,-10]].forEach(([a,b,c,d],i)=>{const g=casts[i];g.position.set(a+(c-a)*q,Math.abs(Math.sin(q*14+i))*.09,b+(d-b)*q)})}),
+...mini.map((m,n)=>tw(.9,q=>{m.visible=true;m.position.y=m.userData.y+(1-q)*3;casts[n%4].arms[1].rotation.x=-2.2*(1-q)-.6;sparks(site[0],1,site[1],q)})),
+...[0,1,2].map(()=>tw(.45,q=>{casts.slice(0,4).forEach(g=>g.arms[1].rotation.x=-2.4+1.8*q*q);sparks(site[0],1.4,site[1],q);flash=q>.9?.18:flash})),go(()=>sparks(0,-9,0,1)),hold(.5)],
+'By nightfall the first frame stands.',()=>
+card([dx,4,dz+6],[dx,1,dz],'DAY 1: SUPPER',()=>{put(0,[[dx-2.8,dz,dx,dz],[dx-1,dz-1.5,dx-1,dz],[dx+1,dz-1.5,dx+1,dz],[dx+2.8,dz,dx,dz]]);casts.slice(0,4).forEach(g=>g.position.y=-.55);her3.visible=true;her3.position.set(dx-3.4,0,dz+1.6);face(her3,dx,dz);bigPlate.position.set(dx+.2,1.15,dz+.6)},
+()=>[stroll(her3,[dx-3.4,0,dz+1.6],[dx,0,dz+1.7],1.2),go(()=>her3.position.y=-.55),hold(.4),tw(1,q=>{bigPlate.position.set(dx+.2-.2*q,1.15,dz+.6+.4*q);her3.arms.forEach(m=>m.rotation.x=-1.1*q)}),
+...[0,1,2].map(()=>tw(1,q=>{const k=Math.sin(q*Math.PI);casts.slice(0,4).forEach((g,i)=>g.arms[i%2].rotation.x=-2.5*(i%2?k:Math.sin(Math.min(1,q*1.4)*Math.PI)));her3.arms[1].rotation.x=-1.1-1.3*k;bigPlate.children[1].scale.y=bigPlate.children[1].scale.y*.985}))],
+'“For legal reasons,” your lawyer says, guarding the biggest plate.',()=>
+card([wc[0]-1,3,wc[1]+7],[wc[0]-.5,1.8,wc[1]],'DAY 1: RESTROOM',()=>{her3.visible=false;put(0,[[wc[0],wc[1]+1,...wc],[wc[0]-1.3,wc[1]+1.6,...wc],[wc[0]-2.5,wc[1]+2,...wc]]);lead2.visible=true;lead2.position.set(wc[0]-4,0,wc[1]+2.4);face(lead2,...wc)},
+()=>[tw(.5,q=>wcDoor.rotation.y=-1.7*q),tw(.8,q=>{casts[0].position.z=wc[1]+1-1.3*q}),go(()=>casts[0].visible=false),tw(.4,q=>wcDoor.rotation.y=-1.7*(1-q)),
+...[0,1,2,3].map(()=>tw(.3,q=>{const k=Math.sin(q*Math.PI);lead2.position.y=k*.16;casts[1].position.x=wc[0]-1.3+k*.1})),go(()=>sfx('FLUSH~')),hold(.7),tw(.5,q=>{wcDoor.rotation.y=-1.7*q}),go(()=>{sfx();casts[3].visible=true;casts[3].position.set(wc[0],0,wc[1]-.3);casts[3].rotation.y=0}),
+tw(1.3,q=>{casts[3].position.set(wc[0]+2.4*q,Math.abs(Math.sin(q*12))*.08,wc[1]-.3+2.4*q);casts[3].rotation.y=.8}),tw(.8,q=>{casts[1].position.set(wc[0]-1.3+1.3*q,0,wc[1]+1.6-.6*q);casts[2].position.set(wc[0]-2.5+1.2*q,0,wc[1]+2-.4*q);lead2.position.x=wc[0]-4+1.3*q})],
+'Even the leader waits his turn.',()=>
+card([X(170),6,Z(765)+8],[X(170),.3,Z(765)],'DAY 1: SLEEP',()=>{lead2.visible=false;put(0,[0,1,2].map(i=>[X(120+i*50),Z(765)+2.6,X(120+i*50),Z(765)+9]));casts.slice(0,3).forEach(g=>g.eyes.forEach(e=>e.visible=true))},
+()=>[tw(1,q=>casts.slice(0,3).forEach((g,i)=>g.position.z=Z(765)+2.6-1.5*q)),tw(1.3,q=>casts.slice(0,3).forEach((g,i)=>{g.rotation.set(-1.45*q,0,0);g.position.y=.7*q})),
+...[0,1,2].map(n=>({d:.8,s:()=>casts[n].eyes.forEach(e=>e.visible=false)})),tw(1.6,q=>lids(q))],
+'Zzz...',()=>fade(()=>{lids(0);casts.forEach(g=>g.visible=false);$('sfx').textContent='';goIce()}))))) }
 function goIce(){outside=true;hall.visible=false;ice.visible=true;S.background.set(0x060a1c);hemi.intensity=1;$('hud').textContent='THE ICE LAND';view([0,3.5,16],[0,5,-16]);
-talk([['S','Outside, on the ice: five giant tanks, ready. For us, and for the other black robes.'],['H','You drew that on paper yesterday. Now it is bigger than my whole office.'],['L','Show us that it works.',()=>{view([0,3,12],[0,9,-16])}]],range)}
+talk([['S','Outside, on the ice: five giant tanks, ready. For us, and for the other black robes.'],['H','You drew that on paper yesterday. Now it is bigger than my whole office.'],['L','Show us that it works.'],driveOut],range)}
 let cool=0,hits=0,shot=null;
 function range(){mode='range';view([0,14,-3],[0,3,-44]);$('hud').textContent='TEST FIRE  |  Targets hit: '+hits+'/3';
 ui('YOUR TANK',hits<3?'Beam paralyzes a frost beast. It needs 2 seconds to cool.':'All three are frozen stiff. It works!',hits<3?[['\u26a1 Fire light beam',()=>fire('beam')],['\ud83d\udca3 Magic grenade',()=>fire('grenade')]]:[['Climb down',thanks]])}
@@ -171,13 +288,13 @@ if(shot.kind==='beam'){beamM.visible=shot.t<.35;beamM.position.set((a[0]+e[0])/2
 else{const u=Math.min(1,shot.t/.7);shell.visible=u<1;shell.position.set(a[0]+(e[0]-a[0])*u,a[1]+(e[1]-a[1])*u+Math.sin(u*3.14)*9,a[2]+(e[2]-a[2])*u);if(u>=1){blast.visible=shot.t<1.1;blast.position.set(e[0],e[1],e[2]);const s=3+(shot.t-.7)*16;blast.scale.set(s,s,s)}}
 if(shot.t>1.2){shot.d.children[0].material=lam(shot.kind==='beam'?0xb060ff:0x302830);shot=null;beamM.visible=shell.visible=blast.visible=false;hits++;range()}}
 function thanks(){view([0,2.5,7],HEAD.L());talk([
-['L','Thank you.',()=>{[...crew,lord].forEach(g=>g.rotation.x=.3)}],
-['L','Forgive us for passing this burden to you. We thought you are good vessels because you are human.',()=>{[...crew,lord].forEach(g=>g.rotation.x=0)}],
+bowAll,['L','Thank you.'],
+['L','Forgive us for passing this burden to you. We thought you are good vessels because you are human.'],riseAll,
 ['L','We always knew you are superior to us.'],
 ['Y','Ahh, that is an exaggeration. We are superior at some things on our own, it is a matter of individuality.'],
 ['Y','But still, we are equal under the same stars. We are all God\'s creatures after all.'],
 ['H','...Under the same stars.',()=>view([0,2.5,7],[0,30,-30])]],stars)}
-function stars(){mode='stars';$('hud').hidden=true;view([0,2.5,7],[0,30,-34]);ui('','Then they all looked up at the stars.',[['Look around the sky',()=>{$('sub').hidden=true;setTimeout(()=>ui('','Tomorrow, they ride for Ancient Truman.',[['Ride out \u27a4',()=>{location.href='pluto19.html#19'}]]),9000)}]])}
+function stars(){mode='stars';$('hud').hidden=true;view([0,2.5,7],[0,30,-34]);ui('','...',[['Look around the sky',()=>{$('sub').hidden=true;setTimeout(()=>ui('','Tomorrow, they ride for Ancient Truman.',[['Ride out \u27a4',()=>{location.href='pluto19.html#19'}]]),9000)}]])}
 // ---------- walking and touch ----------
 function blocked(x,z){if(Math.abs(x)>27||z<-19||z>21)return true;return solid.some(([a,b,c,d])=>x>a-.35&&x<b+.35&&z>c-.35&&z<d+.35)}
 const stick=$('stick'),knob=$('knob');let sid=null,sx=0,sy=0,drag=null;
@@ -187,20 +304,20 @@ stick.onpointerdown=e=>{sid=e.pointerId;stick.setPointerCapture(sid);push(e)};st
 const el=R.domElement;el.onpointerdown=e=>{drag={id:e.pointerId,x:e.clientX,y:e.clientY};el.setPointerCapture(e.pointerId)};el.onpointerup=el.onpointercancel=()=>drag=null;
 el.onpointermove=e=>{if(!drag||e.pointerId!==drag.id)return;const dx=(e.clientX-drag.x)*.006,dy=(e.clientY-drag.y)*.004;drag.x=e.clientX;drag.y=e.clientY;if(mode==='walk'){yaw-=dx;pitch=Math.max(-.7,Math.min(.7,pitch-dy))}else{offX-=dx;offY=Math.max(-.6,Math.min(.8,offY-dy))}};
 onkeydown=e=>keys[e.code]=1;onkeyup=e=>keys[e.code]=0;
-$('act').onpointerup=()=>{if(mode==='walk'&&near)draft()};
+$('act').onpointerup=()=>{if(mode!=='walk'||!near)return;if(near==='bp')return draft();const q=SPOTS[near];mode='talk';$('act').hidden=$('stick').hidden=true;drop();view([pos.x,2.6,pos.z],q.at);talk(q.lines.slice(),()=>{mode='walk';$('stick').hidden=false})};
 function walk(dt){const c=v=>Math.max(-1,Math.min(1,v));const f=c((keys.KeyW||keys.ArrowUp||0)-(keys.KeyS||keys.ArrowDown||0)-sy),r=c((keys.KeyD||0)-(keys.KeyA||0)+sx);yaw+=((keys.ArrowLeft||0)-(keys.ArrowRight||0))*2*dt;
-const x=pos.x+(-Math.sin(yaw)*f+Math.cos(yaw)*r)*5*dt,z=pos.z+(-Math.cos(yaw)*f-Math.sin(yaw)*r)*5*dt;if(!blocked(x,pos.z))pos.x=x;if(!blocked(pos.x,z))pos.z=z;near=Math.hypot(pos.x-bx,pos.z-bz)<3.6;$('act').hidden=!near;$('act').textContent='\u270f\ufe0f Draw the blueprint'}
-function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;
+const x=pos.x+(-Math.sin(yaw)*f+Math.cos(yaw)*r)*5*dt,z=pos.z+(-Math.cos(yaw)*f-Math.sin(yaw)*r)*5*dt;if(!blocked(x,pos.z))pos.x=x;if(!blocked(pos.x,z))pos.z=z;near=Math.hypot(pos.x-bx,pos.z-bz)<3.6?'bp':Object.keys(SPOTS).find(k=>Math.hypot(pos.x-SPOTS[k].at[0],pos.z-SPOTS[k].at[2])<4.2)||'';$('act').hidden=!near;$('act').textContent=near==='bp'?'\u270f\ufe0f Draw the blueprint':near?'\ud83d\udc41 '+SPOTS[near].name:''}
+function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;run(dt);world(dt);
 flames.forEach((f,i)=>f.scale.y=f.scale.x*(1.3+Math.sin(t*9+i)*.3));powers(dt);
 ring.forEach((g,i)=>g.position.y=Math.sin(t*1.5+i)*.04);
 if(mode==='walk')walk(dt);if(mode==='range')rangeStep(dt);
-flash=Math.max(0,flash-dt);const shake=flash*.06*Math.sin(t*50);
+flash=Math.max(0,flash-dt);const shake=flash*.06*Math.sin(t*50)+chewShake*Math.sin(t*37);
 if(mode==='walk'){C.position.set(pos.x,2.5,pos.z);C.rotation.set(pitch,yaw,0,'YXZ')}
 else if(mode==='map'){const d=Math.max(46,30/(Math.tan(37.5*Math.PI/180)*Math.min(C.aspect,1.4)));C.position.set(0,d,d*.22);C.lookAt(0,0,0)}
 else{const k=Math.min(1,dt*3),dx2=aim[0]-eye[0],dy=aim[1]-eye[1],dz2=aim[2]-eye[2];let gy=Math.atan2(-dx2,-dz2);const gp=Math.atan2(dy,Math.hypot(dx2,dz2))-.06;while(gy-curY>Math.PI)gy-=6.283;while(gy-curY<-Math.PI)gy+=6.283;curY+=(gy-curY)*k;curP+=(gp-curP)*k;C.position.set(eye[0]+shake,eye[1],eye[2]);C.rotation.set(curP+offY,curY+offX,0,'YXZ')}
 R.render(S,C)}
 requestAnimationFrame(loop);
 // wake up on the floor, then stand
-curP=1.2;aim=[0,8,1];
-setTimeout(()=>{$('fade').style.opacity=0;talk([['S','...Where... are we?'],['H','You are awake. Do not move fast. We have company.']],()=>{view([0,2.5,3],HEAD.L());mode='map';ui('THE BLACK ROBES\u2019 HIDEOUT','They were brought to the leader of the black robes. He is far bigger than the rest.',[['Stand up',()=>{mode='talk';meet()}]])})},800);
+curP=1.2;aim=[0,8,1];lids(1);
+setTimeout(()=>{$('fade').style.opacity=0;seq([tw(.8,q=>lids(1-q*.6)),tw(.3,q=>lids(.4+q*.6)),tw(1.1,q=>lids(1-q))],()=>talk([['S','...Where... are we?'],['H','You are awake. Do not move fast. We have company.']],()=>{view([0,2.5,3],HEAD.L());mode='map';ui('THE BLACK ROBES\u2019 HIDEOUT','Deep under the ice. Their leader stands taller than all of them.',[['Stand up',()=>{mode='talk';eye=[0,.7,3.4];seq([tw(1.6,q=>{eye=[0,.7+1.8*q+Math.sin(q*9)*.08*(1-q),3.4-.4*q];aim=HEAD.L()})],meet)}]])}))},800);
 </script></body></html>
