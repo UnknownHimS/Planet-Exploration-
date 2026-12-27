@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pluto: The Colossus</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#0c0b14;color:#eef4ff;font:14px system-ui;touch-action:none;user-select:none;-webkit-user-select:none}canvas{display:block}
+button{font:bold 14px system-ui;color:#eef4ff;background:#1a1d33ee;border:2px solid #d8b46a;border-radius:10px;padding:11px 14px;margin:3px;touch-action:none}
+#sub{position:fixed;left:10px;right:10px;bottom:calc(14px + env(safe-area-inset-bottom));max-width:440px;max-height:58vh;overflow:auto;margin:auto;background:#10111cf2;border:2px solid #d8b46a;border-radius:16px;padding:12px;text-align:center;touch-action:pan-y}
+#sub b{display:block;margin-bottom:5px;color:#ffd98a}#sub p{margin:0 0 8px;font-size:16px;line-height:1.4}#btns button{font-size:13px}
+#hud{position:fixed;top:calc(8px + env(safe-area-inset-top));left:8px;right:92px;text-align:center;background:#10111cd8;border:2px solid #d8b46a;border-radius:10px;padding:8px;pointer-events:none}
+#map{position:fixed;top:calc(8px + env(safe-area-inset-top));right:8px;margin:0;padding:8px 14px}
+#act{position:fixed;right:14px;bottom:calc(60px + env(safe-area-inset-bottom));max-width:50vw}
+#stick{position:fixed;left:18px;bottom:calc(28px + env(safe-area-inset-bottom));width:120px;height:120px;border-radius:50%;border:3px solid #d8b46a;background:#10111c80;touch-action:none}
+#knob{position:absolute;left:34px;top:34px;width:52px;height:52px;border-radius:50%;background:#d8b46a;pointer-events:none}
+#helmet{position:fixed;inset:0;pointer-events:none;border:7px solid #c8d4e8;border-radius:30px;box-shadow:inset 0 0 40px 8px #02040c90}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .6s}
+#vr{position:fixed;inset:0;background:#070418;z-index:20}#vr canvas{width:100%;height:100%;touch-action:none}
+#fpsbar{position:fixed;top:calc(8px + env(safe-area-inset-top));left:8px;right:84px;background:#160a24e0;border:2px solid #b070ff;border-radius:10px;padding:8px;text-align:center;pointer-events:none;white-space:pre-line}
+#quit{position:fixed;top:calc(8px + env(safe-area-inset-top));right:8px;margin:0;padding:8px 12px}#hurt{position:fixed;inset:0;background:#f01030;opacity:0;pointer-events:none}
+#vrend{position:absolute;left:0;right:0;top:40%;text-align:center}[hidden]{display:none!important}#zap{position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle,#b060ff55,#6010c0ee);opacity:0;z-index:5}#end{position:fixed;inset:0;background:#000;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center}#big{position:fixed;inset:0;background:#000;z-index:25}#big canvas{width:100%;height:100%}#panel{position:fixed;left:10px;right:10px;top:calc(52px + env(safe-area-inset-top));max-width:520px;margin:auto;border:4px solid #fff;outline:3px solid #000;background:#fff;pointer-events:none}#panel canvas{width:100%;display:block}#stick{position:fixed;left:16px;bottom:calc(26px + env(safe-area-inset-bottom));width:120px;height:120px;border-radius:50%;border:3px solid #d8b46a;background:#10111c80;touch-action:none;z-index:6}#knob{position:absolute;left:34px;top:34px;width:52px;height:52px;border-radius:50%;background:#d8b46a;pointer-events:none}
+#ctrl{position:fixed;right:10px;bottom:calc(22px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:stretch;z-index:6}#ctrl button{min-width:130px;padding:13px}
+#warn{position:fixed;left:0;right:0;top:24%;text-align:center;font:900 30px system-ui;color:#ffe040;text-shadow:0 0 8px #f00,0 3px 0 #600;pointer-events:none;z-index:7;animation:blink .25s steps(2) infinite}@keyframes blink{50%{opacity:.25}}#red{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 70px 30px #f01030;opacity:0;z-index:4}#view{position:fixed;top:calc(8px + env(safe-area-inset-top));right:8px;margin:0;padding:8px 12px}#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:8}#lines{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:8;opacity:0}#sfx{position:fixed;left:0;right:0;top:34%;text-align:center;font:italic 900 64px system-ui;color:#fff;-webkit-text-stroke:3px #120818;transform:rotate(-8deg);pointer-events:none;z-index:9}</style></head><body>
+<div id="helmet"></div><div id="hud" hidden></div>
+<div id="panel" hidden><canvas id="pc" width="640" height="380"></canvas></div>
+<div id="red"></div><canvas id="lines" width="400" height="800"></canvas><div id="flash"></div><div id="sfx" hidden></div><div id="warn" hidden></div>
+<div id="stick" hidden><div id="knob"></div></div><div id="ctrl" hidden><button id="bBeam"></button><button id="bBomb"></button><button id="bDash"></button></div>
+<div id="sub" hidden><b id="who"></b><p id="line"></p><div id="btns"></div></div><div id="fade" style="opacity:1"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+if(!window.THREE){$('sub').hidden=false;$('line').textContent='3D library failed to load. Check your connection and reload.'}
+onerror=(m,src,line)=>{const e=$('hud');e.hidden=false;e.textContent='ERROR line '+line+': '+m;$('fade').style.opacity=0};
+const T=THREE,R=new T.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(window.devicePixelRatio||1,1.3));R.setSize(innerWidth,innerHeight);document.body.prepend(R.domElement);
+const W=new T.Scene(),CAB=new T.Scene(),cam=new T.PerspectiveCamera(70,innerWidth/innerHeight,.3,600),cabCam=new T.PerspectiveCamera(75,innerWidth/innerHeight,.1,30);
+onresize=()=>{for(const c of[cam,cabCam]){c.aspect=innerWidth/innerHeight;c.updateProjectionMatrix()}R.setSize(innerWidth,innerHeight)};
+const FOG=0x7586aa;W.background=new T.Color(FOG);W.fog=new T.FogExp2(FOG,.0068);CAB.background=new T.Color(0x0a080e);
+W.add(new T.HemisphereLight(0xdfe9ff,0x56648a,.85));const sun=new T.DirectionalLight(0xffffff,.35);sun.position.set(-30,50,20);W.add(sun);
+CAB.add(new T.HemisphereLight(0x8090c0,0x201420,.75));const lamp=new T.PointLight(0xff6080,.5,8);lamp.position.set(0,1.4,.3);CAB.add(lamp);
+const lam=c=>new T.MeshLambertMaterial({color:c}),lit=c=>new T.MeshBasicMaterial({color:c}),cube=new T.BoxGeometry(1,1,1),ball=new T.SphereGeometry(1,14,10),rod=new T.CylinderGeometry(1,1,1,12),cone=new T.ConeGeometry(1,1,8);
+function add(g,m,x,y,z,w=1,h=1,d=1,p=W){const o=new T.Mesh(g,m);o.position.set(x,y,z);o.scale.set(w,h,d);p.add(o);return o}
+const group=(x,y,z,p=W)=>{const g=new T.Group();g.position.set(x,y,z);p.add(g);return g};
+const box=(w,h,d,x,y,z,c,p=W)=>add(cube,lam(c),x,y,z,w,h,d,p);
+function paint(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));return new T.CanvasTexture(c)}
+const rnd=i=>{const v=Math.sin(i*91.7)*4375.8;return v-Math.floor(v)};
+// ---------- snow ground, repeating every 80 units ----------
+const hAt=(x,z)=>Math.sin(x*.07)*.8+Math.sin(z*.07854+x*.03)*1.1+Math.sin(z*.31416+x*.13)*.25;
+const gg=new T.PlaneGeometry(480,480,120,120);gg.rotateX(-Math.PI/2);{const p=gg.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,hAt(p.getX(i),p.getZ(i)));gg.computeVertexNormals()}
+const drift=paint(256,256,g=>{g.fillStyle='#dce6f6';g.fillRect(0,0,256,256);for(let i=0;i<70;i++){g.fillStyle=i%3?'rgba(150,170,205,.25)':'rgba(255,255,255,.5)';g.beginPath();g.ellipse(rnd(i)*256,rnd(i+4)*256,8+rnd(i+9)*30,2+rnd(i+2)*5,.1,0,7);g.fill()}});drift.wrapS=drift.wrapT=T.RepeatWrapping;drift.repeat.set(12,12);
+const ground=add(gg,new T.MeshLambertMaterial({map:drift}),0,0,0);
+// falling, wind blown snow
+const flake=paint(32,32,g=>{const q=g.createRadialGradient(16,16,0,16,16,16);q.addColorStop(0,'#fff');q.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=q;g.fillRect(0,0,32,32)});
+const N=1100,sp=new Float32Array(N*3);for(let i=0;i<N;i++){sp[i*3]=(rnd(i)-.5)*80;sp[i*3+1]=rnd(i+7)*35;sp[i*3+2]=(rnd(i+13)-.5)*80}
+const sg=new T.BufferGeometry();sg.setAttribute('position',new T.BufferAttribute(sp,3));
+const snow=new T.Points(sg,new T.PointsMaterial({map:flake,size:.45,transparent:true,depthWrite:false}));snow.frustumCulled=false;W.add(snow);
+function snowStep(dt,cx,cz){for(let i=0;i<N;i++){const j=i*3;sp[j]+=dt*(9+rnd(i)*5)*(1+.7*Math.sin(t*.6)*Math.sin(t*.23));sp[j+1]-=dt*(3+rnd(i+1)*3);sp[j+2]+=dt*3;if(sp[j+1]<0)sp[j+1]+=35;if(sp[j]>40)sp[j]-=80;if(sp[j+2]>40)sp[j+2]-=80}sg.attributes.position.needsUpdate=true;snow.position.set(cx,0,cz)}
+// powder thrown up by tracks and feet
+const puffs=[];for(let i=0;i<90;i++){const s=new T.Sprite(new T.SpriteMaterial({map:flake,transparent:true,depthWrite:false,opacity:0}));W.add(s);puffs.push({s,t:9,v:[0,0,0],k:1})}let pn=0;
+function puff(x,y,z,k=1,spread=1){const q=puffs[pn++%90];q.s.position.set(x+(Math.random()-.5)*spread,y,z+(Math.random()-.5)*spread);q.t=0;q.k=k;q.v=[(Math.random()-.5)*3*k+1,1+Math.random()*2*k,(Math.random()-.5)*3*k]}
+function puffStep(dt){for(const q of puffs){q.t+=dt;const u=q.t/1.4;if(u>=1){q.s.material.opacity=0;continue}q.s.position.x+=q.v[0]*dt;q.s.position.y+=q.v[1]*dt;q.s.position.z+=q.v[2]*dt;q.v[1]-=2.5*dt;q.s.material.opacity=.8*(1-u);q.s.scale.setScalar(q.k*(1+u*3))}}
+// ---------- the five giant tanks ----------
+function tank(x,z){const g=group(x,0,z),body=group(0,0,0,g),b=(w,h,d,a,y,c,col,p=body)=>box(w,h,d,a,y,c,col,p),wheels=[];
+for(const s of[-1,1]){b(1.8,2,10,s*3.2,1.1,0,0x17151e);for(let i=0;i<5;i++){const w=group(s*4.2,1,-3.8+i*1.9,body),d=add(rod,lam(0x55505c),0,0,0,.85,.25,.85,w);d.rotation.z=Math.PI/2;b(.3,.25,1.4,s*.05,0,0,0x22202a,w);wheels.push(w)}b(2.1,.25,10.4,s*3.2,2.25,0,0x2c2838)}
+b(5.6,2,9,0,2.6,0,0x3c3450);b(5.4,.25,8.6,0,3.7,0,0x80101c);b(5,1.2,1.6,0,2.4,-5,0x342c46).rotation.x=.5;
+const turret=group(0,4.8,.5,body);b(4,1.8,4.4,0,0,0,0x494060,turret);b(.8,.8,6.4,0,.1,-4.8,0x282432,turret);add(ball,lit(0xb060ff),0,.1,-8.1,.6,.6,.6,turret);add(ball,lit(0xe0b0ff),.9,1.3,.8,.45,.45,.45,turret);
+for(const s of[-1,1])add(ball,lit(0xfff0c0),s*2,2.9,-5.3,.3,.3,.3,body);return{g,body,turret,wheels,x,z,recoil:0}}
+const tanks=[[0,0],[-17,8],[17,10],[-10,30],[11,32]].map(([x,z])=>tank(x,z)),me=tanks[0];
+let speed=7,odo=0,shake=0,t=0,manual=false,mx=0,mz=0,mh=0,mv=0,camYaw=0,dash=0,dashWait=0,sx=0,sy=0,sid=null;
+const keys={},clamp=v=>Math.max(-1,Math.min(1,v)),turnTo=(a,b,k)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*Math.min(1,k);
+// stick up = away from the camera; the heavy hull turns first, then rolls
+function steer(dt){const f=clamp((keys.KeyW||keys.ArrowUp||0)-(keys.KeyS||keys.ArrowDown||0)-sy),r=clamp((keys.KeyD||keys.ArrowRight||0)-(keys.KeyA||keys.ArrowLeft||0)+sx),m=Math.min(1,Math.hypot(f,r));
+dash=Math.max(0,dash-dt);dashWait=Math.max(0,dashWait-dt);let want=0;
+if(m>.12||dash>0){if(m>.12){const to=camYaw+Math.atan2(-r,f);mh=turnTo(mh,to,dt*(dash>0?9:4.5))}want=dash>0?30:15*m}
+mv+=(want-mv)*Math.min(1,dt*(dash>0?9:3.2));mx+=-Math.sin(mh)*mv*dt;mz+=-Math.cos(mh)*mv*dt;
+// you cannot drive through the other tanks, and stay near the road
+for(let i=1;i<5;i++){const q=tanks[i].g.position,dx=mx-q.x,dz=mz-q.z,d=Math.hypot(dx,dz)||1;if(d<10){mx=q.x+dx/d*10;mz=q.z+dz/d*10;mv*=.5}}
+mx=Math.max(home.x-75,Math.min(home.x+75,mx));mz=Math.max(home.z-75,Math.min(home.z+75,mz))}
+const home={x:0,z:0};
+function drive(dt){odo+=speed*dt;tanks.forEach((k,i)=>{if(k.air)return;const own=manual&&k===me,x=own?mx:manual?k.px:k.x+Math.sin(odo*.02+i)*1.2,z=own?mz:manual?k.pz:k.z-odo,h=own?mh:manual?k.h:0,v=own?mv:manual?k.v:speed;k.g.rotation.y=h;
+const fx=-Math.sin(h),fz=-Math.cos(h),rx=Math.cos(h),rz=-Math.sin(h),f=hAt(x+fx*4.5,z+fz*4.5),b=hAt(x-fx*4.5,z-fz*4.5),l=hAt(x-rx*3.2,z-rz*3.2),r=hAt(x+rx*3.2,z+rz*3.2);
+// heavy body: it follows the ground a little late, like springs
+const e=Math.min(1,dt*3.5);k.g.position.set(x,k.g.position.y+((f+b+l+r)/4-k.g.position.y)*Math.min(1,dt*8),z);
+k.body.rotation.x+=(Math.atan2(f-b,9)-k.body.rotation.x)*e;k.body.rotation.z+=(Math.atan2(r-l,6.4)-k.body.rotation.z)*e;
+k.recoil=Math.max(0,k.recoil-dt*2.5);k.body.position.y=Math.sin(t*23+i*2)*.03*(Math.abs(v)>1?1:.3);k.body.position.z=k.recoil;
+for(const w of k.wheels)w.rotation.x-=v*dt/.85;
+if(Math.abs(v)>1&&Math.random()<dt*(own?26:14))for(const s of[-1,1])puff(x+rx*s*3.2-fx*5.4,k.g.position.y+.4,z+rz*s*3.2-fz*5.4,.8,1)})}
+
+// ---------- the colossus ----------
+// every piece is lumpy bone, with snow lying on whatever faces the sky
+const hide=new T.MeshLambertMaterial({vertexColors:true}),voidM=lit(0x05060c);
+function snowy(g,lump,seed){const p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=1+(rnd((Math.round(x*23)*7+Math.round(y*19)*13+Math.round(z*17))*.017+seed)-.5)*lump;p.setXYZ(i,x*k,y*k,z*k)}g.computeVertexNormals();
+const n=g.attributes.normal,c=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){const up=n.getY(i),s=up>.45?[.85,.89,.97]:up>.05?[.52,.58,.72]:[.23,.27,.39];c.set(s,i*3)}g.setAttribute('color',new T.BufferAttribute(c,3));return g}
+const lumps=[0,1,2,3].map(i=>snowy(new T.SphereGeometry(1,18,13),.42,i));
+// a tapered bone lying along +z, so it can be stretched between any two points
+const bone=(r0,r1,seed)=>{const g=new T.CylinderGeometry(r1,r0,1,9,6);g.rotateX(Math.PI/2);const p=g.attributes.position;for(let i=0;i<p.count;i++){const k=1+(rnd(Math.round(p.getZ(i)*12)*3.1+seed+Math.round(Math.atan2(p.getY(i),p.getX(i))*3))-.5)*.5;p.setXY(i,p.getX(i)*k,p.getY(i)*k)}g.computeVertexNormals();
+const n=g.attributes.normal,c=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){const up=n.getY(i);c.set(up>.45?[.85,.89,.97]:up>-.1?[.48,.54,.68]:[.22,.26,.38],i*3)}g.setAttribute('color',new T.BufferAttribute(c,3));return g};
+function span(m,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],l=Math.hypot(dx,dy,dz)||.01;m.position.set((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2);m.scale.set(1,1,l);m.lookAt(b[0],b[1],b[2])}
+const M={x:0,z:-150,h:0,hp:900,state:'idle',st:0,stun:0,guard:0,target:null,dead:0,lift:0,rear:0,side:1,hit:false};
+const torso=group(0,0,0);
+const blob=(x,y,z,a,b,c,i,p=torso)=>add(lumps[i%4],hide,x,y,z,a,b,c,p);
+[[0,34,-2,9,8,15],[0,39,-10,8,7,9],[0,37,6,7,6,9],[3,42,-4,5,4,7],[-4,40,4,5,4,6],[0,30,-12,6,7,8],[2,28,6,5,6,6],[-2,24,-8,3,6,4]].forEach(([x,y,z,a,b,c],i)=>blob(x,y,z,a,b,c,i));
+for(let i=0;i<26;i++)blob((rnd(i)-.5)*15,36+rnd(i+1)*9,(rnd(i+2)-.5)*28,1+rnd(i+3)*2.4,.7+rnd(i+4)*1.6,1+rnd(i+5)*3,i);
+// long neck, the hood with its hollow face, and the spiked halo behind it
+const neck=[[0,37,10],[0,42,17],[0,42,23],[0,39,27]];for(let i=0;i<3;i++)span(add(bone(4.2-i*.7,3.5-i*.7,i),hide,0,0,0,1,1,1,torso),neck[i],neck[i+1]);
+const headG=group(0,39,27,torso);blob(0,0,0,4.6,5.4,4.8,1,headG);blob(0,-3.6,1,3.6,5,3.2,2,headG);
+add(ball,voidM,0,-2.6,3.6,2.5,5.6,1.7,headG);for(const s of[-1,1])span(add(bone(1.2,.25,s+9),hide,0,0,0,1,1,1,headG),[s*3,1,3],[s*1.4,-10,4.2]);
+const halo=group(0,1,-2.5,headG),iron=lam(0x1c2236);add(new T.TorusGeometry(9,.3,6,48),iron,0,0,0,1,1,1,halo);for(let i=0;i<20;i++){const a=i*.31416,o=add(cone,iron,Math.cos(a)*11,Math.sin(a)*11,0,.3,4.2+(i%3),.3,halo);o.rotation.z=a-1.5708}
+// hanging tendrils that drag behind when it moves
+const tendrils=[];[[-3,34,29,19],[-1,33,31,24],[2,33,30,17],[4,34,27,14],[-4,35,24,22],[0,32,24,28],[3,34,22,20],[-5,32,6,13],[5,30,2,16],[-3,27,-10,12],[4,29,-12,15]].forEach(([x,y,z,len],n)=>{const seg=[];for(let i=0;i<6;i++)seg.push(add(bone(1-i*.15,.86-i*.15,n*7+i),hide,0,0,0));tendrils.push({at:[x,y,z],len,seg,n})});
+// six legs: two huge clawed arms in front, four stilts behind. rest = where the foot likes to be
+const legs=[[-7,37,9,-17,24,1],[7,37,9,17,24,1],[-7,33,-6,-23,-2,0],[7,33,-6,23,-2,0],[-5,35,-13,-17,-28,0],[5,35,-13,17,-28,0]].map(([ax,ay,az,rx,rz,arm],i)=>{const seg=(a,b,k)=>add(bone(a,b,i*11+k),hide,0,0,0);
+return{ax,ay,az,rx,rz,arm,side:rx<0?-1:1,group:[0,1,1,0,0,1][i],foot:[0,0,0],from:[0,0,0],t:1,L:arm?31:27,
+upper:seg(arm?2.7:1.8,arm?1.9:1.2,1),lower:seg(arm?2:1.3,arm?1.1:.45,2),knee:add(lumps[i%4],hide,0,0,0,arm?3:1.9,arm?3:1.9,arm?3:1.9),
+toes:[-1,0,1].map(j=>seg(arm?1.1:.5,.12,4+j)),pos:[0,0,0]}});
+const world=(x,y,z)=>{const s=Math.sin(M.h),c=Math.cos(M.h);return[M.x+x*c+z*s,y,M.z-x*s+z*c]};
+const restOf=l=>{const p=world(l.rx,0,l.rz);p[1]=hAt(p[0],p[2]);return p};
+function plant(){for(const l of legs){l.foot=restOf(l);l.from=l.foot.slice();l.t=1}}
+function colossus(dt,moving){const frozen=M.stun>0,sink=M.dead*24;
+const baseY=hAt(M.x,M.z)-sink,busy=[0,0];for(const l of legs)if(l.t<1)busy[l.group]++;
+const bob=moving?Math.sin(t*11)*1.1:Math.sin(t*1.3)*.5;M.lift+=((moving?-5:0)-M.lift)*Math.min(1,dt*3);
+torso.position.set(M.x+(frozen?(Math.random()-.5)*.6:0),baseY+M.lift+bob*(frozen?0:1)+M.rear*6,M.z);torso.rotation.set(-M.rear*.16+(moving?.06:0)+M.dead*.35,M.h,(moving?Math.sin(t*5.5)*.04:0)+M.dead*.2);torso.updateMatrixWorld&&torso.updateMatrixWorld();
+headG.rotation.x=moving?.2+Math.sin(t*11)*.05:Math.sin(t*.9)*.08-M.rear*.5;headG.rotation.z=frozen?0:Math.sin(t*.7)*.12;halo.rotation.z+=frozen?0:dt*.25;
+for(const l of legs){const hip=world(l.ax,torso.position.y+l.ay,l.az);
+let foot=l.foot;const rest=restOf(l);
+if(!frozen&&!M.dead){if(l.t>=1&&Math.hypot(rest[0]-foot[0],rest[2]-foot[2])>(moving?8:5)&&!busy[1-l.group]){l.t=0;l.from=foot.slice();busy[l.group]++}
+if(l.t<1){l.t=Math.min(1,l.t+dt/(moving?.24:.5));const u=l.t,e=u*u*(3-2*u),lead=moving?4:0,to=[rest[0]+Math.sin(M.h)*lead,rest[1],rest[2]+Math.cos(M.h)*lead];
+foot=l.foot=[l.from[0]+(to[0]-l.from[0])*e,l.from[1]+(to[1]-l.from[1])*e+Math.sin(u*3.14159)*(l.arm?11:8),l.from[2]+(to[2]-l.from[2])*e];
+if(u>=1){foot[1]=hAt(foot[0],foot[2]);for(let i=0;i<8;i++)puff(foot[0],foot[1]+.5,foot[2],2.6,6);const d=Math.hypot(me.g.position.x-foot[0],me.g.position.z-foot[2]);if(d<60)shake=Math.max(shake,.8-d/100)}}}
+if(M.dead)foot=[foot[0]+l.side*Math.cos(M.h)*M.dead*6,foot[1],foot[2]-l.side*Math.sin(M.h)*M.dead*6];
+// the slapping arm is driven by the attack instead of the ground
+if(l.arm&&l.side===M.side&&M.swing)foot=M.swing;l.pos=foot;
+// knee: bent high and outward, like a spider
+const mx2=(hip[0]+foot[0])/2,my=(hip[1]+foot[1])/2,mz2=(hip[2]+foot[2])/2,d=Math.hypot(foot[0]-hip[0],foot[1]-hip[1],foot[2]-hip[2]),b=Math.sqrt(Math.max(9,l.L*l.L-d*d/4))*.85,ox=Math.cos(M.h)*l.side,oz=-Math.sin(M.h)*l.side;
+const k=[mx2+ox*b*.55,my+b*.8*(1-M.dead),mz2+oz*b*.55];l.knee.position.set(k[0],k[1],k[2]);span(l.upper,hip,k);span(l.lower,k,foot);
+const fx=Math.sin(M.h),fz=Math.cos(M.h);l.toes.forEach((o,j)=>{const a=(j-1)*.8,len=l.arm?9:5,tx=fx*Math.cos(a)+ox*Math.sin(a),tz=fz*Math.cos(a)+oz*Math.sin(a),end=[foot[0]+tx*len,M.swing&&l.arm&&l.side===M.side?foot[1]-2:hAt(foot[0]+tx*len,foot[2]+tz*len),foot[2]+tz*len];span(o,[foot[0],foot[1]+1,foot[2]],end)})}
+for(const d of tendrils){let a=world(d.at[0],torso.position.y+d.at[1],d.at[2]);const step=d.len/6,drag=moving?1:0;
+d.seg.forEach((o,i)=>{const w=frozen?0:Math.sin(t*2.2+d.n+i*.8)*(.5+i*.12),b=[a[0]+Math.cos(M.h)*w-Math.sin(M.h)*drag*i*.55,Math.max(hAt(a[0],a[2])+.5,a[1]-step*(1-drag*.25)),a[2]-Math.sin(M.h)*w-Math.cos(M.h)*drag*i*.55];span(o,a,b);a=b})}}
+const iceM=add(new T.IcosahedronGeometry(1,1),new T.MeshBasicMaterial({color:0xb878ff,wireframe:true,transparent:true,opacity:.4}),0,0,0,22,22,30);iceM.visible=false;
+// rocks, and one small person to show how big it is
+const rocks=[[-13,-24,5],[-17,-31,7],[-11,-19,3],[9,-42,1.6],[14,-36,2.2],[3,-55,1.2],[-4,-70,2],[22,-60,3]].map(([x,z,k],i)=>add(lumps[i%4],hide,x,hAt(x,z)+k*.3,z,k,k*.85,k));
+const little=group(-6,0,-30);box(.5,1.1,.35,0,1.1,0,0x141826,little);add(ball,lam(0x141826),0,1.95,0,.34,.36,.34,little);for(const s of[-1,1]){box(.2,.7,.24,s*.17,.35,0,0x101420,little);box(.16,.9,.2,s*.38,1.15,0,0x141826,little)}
+const crackTex=paint(256,256,g=>{g.strokeStyle='rgba(20,28,52,.9)';for(let i=0;i<13;i++){let x=128,y=128,a=i*.483+rnd(i)*.3;g.lineWidth=7;g.beginPath();g.moveTo(x,y);for(let j=0;j<5;j++){a+=(rnd(i*7+j)-.5)*.9;x+=Math.cos(a)*(14+rnd(i+j*5)*14);y+=Math.sin(a)*(14+rnd(i+j*3)*14);g.lineTo(x,y)}g.stroke()}g.fillStyle='rgba(30,40,70,.45)';g.beginPath();g.arc(128,128,38,0,7);g.fill()});
+const flatM=(geo,m)=>{geo.rotateX(-Math.PI/2);const o=add(geo,m,0,0,0);o.visible=false;return o};
+const cracks=[0,1,2,3,4,5].map(()=>flatM(new T.PlaneGeometry(34,34),new T.MeshBasicMaterial({map:crackTex,transparent:true,depthWrite:false,depthTest:false,opacity:.8})));
+const ringM=flatM(new T.RingGeometry(.86,1,48),new T.MeshBasicMaterial({color:0xffffff,transparent:true,side:2,depthTest:false}));
+const mark=flatM(new T.RingGeometry(.72,1,48),new T.MeshBasicMaterial({color:0xff2030,transparent:true,opacity:.85,side:2,depthTest:false}));
+const chunks=[];for(let i=0;i<70;i++){const o=add(new T.IcosahedronGeometry(1,0),lam(i%3?0xd8e8fa:0x8ca4c8),0,0,0);o.visible=false;chunks.push({o,v:[0,0,0],t:9})}let cn=0;
+function burst(x,z,power){const y=hAt(x,z);for(let i=0;i<Math.round(23*power);i++){const q=chunks[cn++%70],a=Math.random()*6.283,sp2=5+Math.random()*13*power,k=.3+Math.random()*1.1*power;q.o.position.set(x+Math.cos(a)*4,y+.5,z+Math.sin(a)*4);q.o.scale.set(k,k*.7,k);q.v=[Math.cos(a)*sp2,9+Math.random()*16*power,Math.sin(a)*sp2];q.t=0;q.o.visible=true}
+for(let i=0;i<30;i++){const a=i*.21;puff(x+Math.cos(a)*7,y+1,z+Math.sin(a)*7,4*power,3)}}
+let crn=0;function crack(x,z){const c=cracks[crn++%6];c.visible=true;c.position.set(x,hAt(x,z)+.4,z)}
+let ringT=9;function ringStep(dt){ringT+=dt;const u=ringT/.7;ringM.visible=u<1;if(u<1){ringM.scale.setScalar(4+u*30);ringM.material.opacity=1-u}
+for(const q of chunks){if(!q.o.visible)continue;q.t+=dt;q.v[1]-=28*dt;const p2=q.o.position;p2.x+=q.v[0]*dt;p2.y+=q.v[1]*dt;p2.z+=q.v[2]*dt;q.o.rotation.x+=dt*7;q.o.rotation.z+=dt*5;const f=hAt(p2.x,p2.z);if(p2.y<f){p2.y=f;q.v=[q.v[0]*.4,Math.abs(q.v[1])*.25,q.v[2]*.4];if(q.t>1.6)q.o.visible=false}}}
+
+// ---------- shadows, ruts, muzzle flashes ----------
+const shade=paint(128,128,g=>{const q=g.createRadialGradient(64,64,8,64,64,64);q.addColorStop(0,'rgba(20,30,55,.6)');q.addColorStop(1,'rgba(20,30,55,0)');g.fillStyle=q;g.fillRect(0,0,128,128)});
+const decal=(w,h,tex,op)=>{const g=new T.PlaneGeometry(w,h);g.rotateX(-Math.PI/2);return add(g,new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,opacity:op,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}),0,-50,0)};
+const tankShade=tanks.map(()=>decal(14,17,shade,.9)),bigShade=decal(52,64,shade,.9);
+const rut=paint(64,64,g=>{g.fillStyle='rgba(70,90,135,.55)';g.fillRect(6,0,52,64);g.fillStyle='rgba(35,50,90,.55)';for(let y=2;y<64;y+=12)g.fillRect(6,y,52,6)});
+const marks=[];for(let i=0;i<220;i++)marks.push(decal(1,1,rut,.75));let mn=0;
+const flash=tanks.map(()=>{const f=add(ball,new T.MeshBasicMaterial({color:0xffe0a0,transparent:true,opacity:.9}),0,0,0);f.visible=false;return{o:f,t:0}});
+function detail(dt){tanks.forEach((k,i)=>{const p=k.g.position,h=k.g.rotation.y;tankShade[i].position.set(p.x,hAt(p.x,p.z)+.3,p.z);tankShade[i].rotation.y=h;
+if(!k.last)k.last={x:p.x,z:p.z};const d=Math.hypot(p.x-k.last.x,p.z-k.last.z);if(d>2.6){k.last={x:p.x,z:p.z};if(d<8&&!k.air)for(const s of[-1,1]){const x=p.x+Math.cos(h)*s*3.2+Math.sin(h)*4,z=p.z-Math.sin(h)*s*3.2+Math.cos(h)*4,o=marks[mn++%220];o.position.set(x,hAt(x,z)+.25,z);o.rotation.y=h;o.scale.set(1.8,1,3)}}
+const f=flash[i];if(f.t>0){f.t-=dt;f.o.visible=f.t>0;f.o.scale.setScalar(1+(.14-f.t)*14)}});bigShade.position.set(M.x,hAt(M.x,M.z)+.35,M.z);bigShade.rotation.y=M.h}
+const fx5=tanks.map(()=>{const beam=add(cube,lit(0xc880ff),0,0,0,1,1,1),shell=add(ball,lit(0xff9030),0,0,0,.8,.8,.8),blast=add(ball,new T.MeshBasicMaterial({color:0xffc060,transparent:true,opacity:.7}),0,0,0);beam.visible=shell.visible=blast.visible=false;return{beam,shell,blast,shot:null}});
+// ---------- manhwa panels ----------
+const pc=$('pc'),p=pc.getContext('2d');
+const oval=(x,y,a,b,c,r=0)=>{p.fillStyle=c;p.beginPath();p.ellipse(x,y,a,b,r,0,7);p.fill()},line=(w,c,pts)=>{p.strokeStyle=c;p.lineWidth=w;p.lineCap='round';p.beginPath();p.moveTo(pts[0],pts[1]);if(pts.length===6)p.quadraticCurveTo(pts[2],pts[3],pts[4],pts[5]);else p.lineTo(pts[2],pts[3]);p.stroke()},shape=(c,pts)=>{p.fillStyle=c;p.beginPath();pts.forEach(([x,y],i)=>i?p.lineTo(x,y):p.moveTo(x,y));p.fill()};
+function backdrop(m){const col={smile:['#ffe8f0','#d8c0f0'],soft:['#fff0e0','#e8b8d8'],blush:['#ffe0ea','#ff9ab8'],worry:['#c8d0e8','#606890'],shock:['#fff','#9098b0'],pout:['#ffe8d0','#f09070'],look:['#dce8ff','#8098c8']}[m]||['#fff','#bbb'],q=p.createLinearGradient(0,0,0,380);q.addColorStop(0,col[0]);q.addColorStop(1,col[1]);p.fillStyle=q;p.fillRect(0,0,640,380);
+p.fillStyle='rgba(40,30,60,.14)';for(let y=0;y<380;y+=12)for(let x=(y/12%2)*6;x<640;x+=12){const r=Math.max(0,(y-170)/70);if(r>0){p.beginPath();p.arc(x,y,r,0,7);p.fill()}}
+if(m==='shock'||m==='pout')for(let i=0;i<60;i++){const a=i*.105+rnd(i)*.05;line(1+rnd(i)*3,'#222',[320+Math.cos(a)*(250+rnd(i+3)*60),190+Math.sin(a)*(170+rnd(i+3)*40),320+Math.cos(a)*520,190+Math.sin(a)*380])}
+if(m==='blush'||m==='soft'||m==='smile')for(let i=0;i<14;i++)oval(rnd(i)*640,rnd(i+8)*200,6+rnd(i+2)*14,6+rnd(i+2)*14,'rgba(255,255,255,.7)')}
+function lawyerFace(m){const skin='#e4def2',ink='#2a2440';shape('#f6f6ff',[[180,120],[250,30],[390,30],[460,120],[500,380],[140,380]]);
+shape('#f4f4fc',[[240,330],[400,330],[470,380],[170,380]]);shape(skin,[[292,270],[348,270],[352,335],[288,335]]);
+shape(skin,[[225,110],[415,110],[405,220],[360,285],[320,305],[280,285],[235,220]]);
+shape('#fff',[[200,160],[215,60],[320,30],[425,60],[440,160],[400,100],[375,160],[345,95],[310,150],[280,95],[250,165],[235,110]]);
+for(const k of[-1,1]){const x=320+k*52;line(3,'#b0a8d0',[320+k*105,120,320+k*135,260,320+k*115,380]);line(8,'#c8aa68',[320+k*75,55,320+k*110,30,320+k*100,5]);
+if(m==='smile'){line(6,ink,[x-28,180,x,155,x+28,180])}else{const big=m==='shock'?1.25:1;oval(x,180,27*big,(m==='pout'?13:21)*big,'#fff');oval(x+(m==='look'?14:0),182,(m==='shock'?8:16),(m==='shock'?9:19),'#4a3a80');oval(x,184,6,8,'#140c28');oval(x-7,173,6,6,'#fff');line(7,ink,[x-32,168,x,148-(m==='shock'?12:0),x+32,168])}
+line(4,'#8880a8',m==='worry'?[x-k*26,120,x+k*24,135]:m==='pout'?[x-k*26,140,x+k*24,122]:m==='shock'?[x-26,108,x,94,x+26,108]:[x-26,128,x,120,x+26,130]);
+if(m==='blush'||m==='pout')for(let i=0;i<4;i++)line(3,'#f06890',[x-24+i*13,222,x-32+i*13,236])}
+line(3,'#a098c0',[320,200,314,226,322,230]);
+if(m==='smile')shape('#a03858',[[292,248],[348,248],[320,274]]);else if(m==='shock')oval(320,260,14,19,'#702840');else if(m==='pout')line(5,'#8a3050',[302,262,320,248,338,262]);else if(m==='worry')line(4,'#8a3050',[300,262,320,252,340,262]);else line(4,'#8a3050',[298,252,320,268,342,252]);
+if(m==='worry'||m==='shock'){oval(432,130,9,14,'#8ad0ff');shape('#8ad0ff',[[424,126],[432,102],[440,126]])}}
+function yourFace(m){shape('#e8ecf4',[[170,380],[215,310],[425,310],[470,380]]);oval(320,190,150,155,'#f4f6fc');oval(320,195,122,120,'#2a3a5c');oval(320,205,100,100,'#e0ac84');
+shape('#2a1c18',[[222,185],[245,115],[320,95],[398,118],[418,190],[380,140],[350,170],[320,130],[290,172],[262,138]]);
+for(const k of[-1,1]){const x=320+k*40;if(m==='smile')line(6,'#201410',[x-18,205,x,188,x+18,205]);else{oval(x,205,15,m==='shock'?17:11,'#fff');oval(x+(m==='look'?7:0),206,7,m==='shock'?5:10,'#3a2418')}
+line(5,'#201410',m==='worry'?[x-k*17,172,x+k*17,182]:[x-17,178,x,m==='shock'?158:172,x+17,178])}
+if(m==='shock')oval(320,262,12,17,'#602830');else if(m==='worry')line(4,'#803830',[302,266,320,256,338,266]);else line(5,'#803830',[298,252,320,270,342,252]);
+if(m==='blush')for(const k of[-1,1])for(let i=0;i<3;i++)line(3,'#e06070',[320+k*62-14+i*12,232,320+k*62-22+i*12,246]);
+p.save();p.globalAlpha=.3;line(14,'#fff',[240,140,262,110,310,92]);p.restore()}
+function panel(who,m,sfx){$('panel').hidden=false;p.save();backdrop(m);(who==='H'?lawyerFace:yourFace)(m);if(sfx){p.font='italic 900 46px system-ui';p.lineWidth=8;p.strokeStyle='#fff';p.fillStyle='#1a1028';p.translate(who==='H'?30:420,70);p.rotate(-.12);p.strokeText(sfx,0,0);p.fillText(sfx,0,0)}p.restore()}
+
+// ---------- talking ----------
+let mode='talk',opened=0,last=performance.now(),hull=100,coolB=0,coolG=0,hurt=0,camMode='open',stop=0,slow=0,white=0,speedT=0,sfxT=0,endT=0;
+function ui(who,text,buttons){$('sub').hidden=false;$('who').textContent=who;$('line').textContent=text;$('btns').textContent='';opened=performance.now();
+for(const[l,f]of buttons){const b=document.createElement('button');b.textContent=l;b.onclick=()=>{if(performance.now()-opened>300)f()};$('btns').append(b)}}
+const NAME={H:'YOUR LAWYER',Y:'YOU',D:'BLACK ROBE DRIVER',S:''};
+function talk(list,then){let i=0;const n=()=>{if(i>=list.length){$('sub').hidden=$('panel').hidden=true;return then()}const[w,text,m,sfx,f]=list[i++];if(f)f();if(m)panel(w,m,sfx);else $('panel').hidden=true;ui(NAME[w],w==='H'||w==='D'?'Translated: '+text:text,[['Next',n]])};n()}
+function setup(){M.x=4;M.z=-105;M.h=-Math.PI/2+.5;plant();tanks.forEach(k=>{k.g.visible=false})}
+function begin(){$('hud').hidden=false;$('hud').textContent='ANCIENT TRUMAN';
+talk([['S','Ancient Truman. The snow is quieter here. Too quiet.'],['H','...Look up. Slowly.','worry'],['S','That is not a mountain.'],['Y','Six limbs. It puts its weight on the front pair. Those are what it will hit us with.','look'],['H','You are counting its legs? NOW? Fine. Everyone into the tanks! Move, move!','shock','RUN!'],['D','It has seen us!',null,null,()=>{M.rear=1;shake=2}]],battle)}
+// ---------- battle ----------
+const warn=x=>{$('warn').hidden=!x;if(x)$('warn').textContent=x};
+function battle(){mode='fight';camMode='gun';hull=100;coolB=coolG=dash=dashWait=stop=slow=0;little.visible=false;rocks.forEach(r=>r.visible=false);
+manual=true;speed=0;home.x=0;home.z=0;mx=0;mz=0;mh=0;mv=0;camYaw=0;
+tanks.forEach((k,i)=>{k.g.visible=true;k.air=null;k.back=0;k.px=k.x*1.3;k.pz=k.z*.8;k.h=0;k.v=0;k.cd=2+i*.7;k.n=i%2;k.body.rotation.set(0,0,0);k.g.position.set(i?k.px:0,hAt(i?k.px:0,i?k.pz:0),i?k.pz:0);fx5[i].shot=null;fx5[i].beam.visible=fx5[i].shell.visible=fx5[i].blast.visible=false});
+M.x=0;M.z=-95;M.h=0;M.hp=700;M.dead=0;M.stun=0;M.guard=0;M.rear=0;M.swing=null;M.state='crawl';M.st=0;M.target=null;plant();cracks.forEach(c=>c.visible=false);
+$('sub').hidden=$('panel').hidden=true;$('stick').hidden=$('ctrl').hidden=false}
+function endFight(){$('stick').hidden=$('ctrl').hidden=true;warn('');sid=null;sx=sy=0;$('knob').style.transform='';mv=0;M.swing=null;M.stun=0;iceM.visible=false;$('red').style.opacity=0;for(const f of fx5){f.shot=null;f.beam.visible=f.shell.visible=f.blast.visible=false}}
+const up=(k)=>!k.air&&!(k.back>0),posOf=k=>k===me?[mx,mz]:[k.px,k.pz];
+function nearest(){let best=null,bd=1e9;for(const k of tanks){if(!up(k))continue;const p=k.g.position,d=Math.hypot(p.x-M.x,p.z-M.z)*(k===M.target?.85:1)*(k===me?.7:1);if(d<bd){bd=d;best=k}}return best}
+// hand path of the slap: from far out on one side, across the front
+function handAt(u){const a=M.side*(2.1-u*3.2),r=31;const p=world(Math.sin(a)*r,0,Math.cos(a)*r+6);p[1]=hAt(p[0],p[2])+3+Math.pow(Math.abs(u-.6),2)*22;return p}
+function brain(dt){M.st+=dt;M.guard=Math.max(0,M.guard-dt);
+if(M.state==='stun'){M.stun=1-M.st;if(M.st>=1){M.stun=0;M.state='crawl';M.st=0;M.guard=4}return false}
+if(M.state==='crawl'){M.swing=null;M.rear+=(0-M.rear)*Math.min(1,dt*4);const k=nearest();if(!k)return false;M.target=k;const p=k.g.position,dx=p.x-M.x,dz=p.z-M.z,d=Math.hypot(dx,dz),want=Math.atan2(dx,dz);M.h=turnTo(M.h,want,dt*2.6);
+const off=Math.abs(Math.atan2(Math.sin(want-M.h),Math.cos(want-M.h)));if(d>30){const v=(d>80?24:17.5)*(off>1?.45:1);M.x+=Math.sin(M.h)*v*dt;M.z+=Math.cos(M.h)*v*dt}
+if(d<=34&&off<1.1){M.state='wind';M.st=0;const lx=dx*Math.cos(M.h)-dz*Math.sin(M.h);M.side=lx<0?-1:1;M.hit=false;M.from=legs[M.side<0?0:1].foot.slice()}return d>30}
+if(M.state==='wind'){const u=Math.min(1,M.st/.75),e=u*u*(3-2*u),to=handAt(0);to[1]+=14;M.rear=e;M.swing=M.from.map((v,i)=>v+(to[i]-v)*e);if(M.target===me){warn('\u26a0 SLAP! DODGE!')}
+M.h=turnTo(M.h,Math.atan2(M.target.g.position.x-M.x,M.target.g.position.z-M.z),dt*(u<.6?1.6:0));if(M.st>.75){M.state='slap';M.st=0;M.prev=M.swing.slice()}return false}
+if(M.state==='slap'){const u=Math.min(1,M.st/.26),h=handAt(u),from=M.prev;M.swing=h;M.rear=1-u*1.6;const vx=h[0]-from[0],vz=h[2]-from[2],vl=Math.hypot(vx,vz)||1;
+for(let i=0;i<6;i++){const f=i/6;puff(from[0]+(h[0]-from[0])*f,from[1]+(h[1]-from[1])*f,from[2]+(h[2]-from[2])*f,2,3)}
+// anything the hand sweeps through goes flying, the way the hand was travelling
+for(const k of tanks){if(!up(k))continue;const p=k.g.position,ax=from[0],az=from[2],sx2=h[0]-ax,sz2=h[2]-az,q=Math.max(0,Math.min(1,((p.x-ax)*sx2+(p.z-az)*sz2)/(sx2*sx2+sz2*sz2||1)));if(u>.12&&Math.hypot(p.x-ax-sx2*q,p.z-az-sz2*q)<9.5)launch(k,vx/vl,vz/vl,p.x-M.x,p.z-M.z)}
+M.prev=h;if(u>=1){M.state='recover';M.st=0;crack(h[0],h[2]);burst(h[0],h[2],.8);shake=Math.max(shake,1.4);warn('')}return false}
+if(M.state==='recover'){const u=Math.min(1,M.st/.8);M.rear+=(0-M.rear)*Math.min(1,dt*5);const home2=restOf(legs[M.side<0?0:1]),h=handAt(1);M.swing=h.map((v,i)=>v+(home2[i]-v)*u);if(u>=1){M.swing=null;legs[M.side<0?0:1].foot=home2;legs[M.side<0?0:1].t=1;M.state='crawl';M.st=0}return false}
+return false}
+// thrown: the direction follows the slap, the tumble follows which face of the tank was struck
+function launch(k,hx,hz,ox,oz){const l=Math.hypot(ox,oz)||1;let dx=hx*.8+ox/l*.45,dz=hz*.8+oz/l*.45;const n=Math.hypot(dx,dz)||1;dx/=n;dz/=n;
+const h=k===me?mh:k.h,fwd=dx*-Math.sin(h)+dz*-Math.cos(h),right=dx*Math.cos(h)-dz*Math.sin(h),p=k.g.position;
+k.air={x:p.x,y:p.y+1,z:p.z,vx:dx*40,vy:34,vz:dz*40,rx:0,rz:0,ry:h,wx:-fwd*8,wz:-right*9,wy:(right*fwd)*3+(Math.random()-.5),hits:0};
+for(let i=0;i<20;i++)puff(p.x,p.y+3,p.z,2.6,7);burst(p.x,p.z,.6);
+const mine=k===me;stop=mine?.16:.06;white=mine?.95:.3;speedT=mine?1.1:.3;shake=3;$('sfx').hidden=false;$('sfx').textContent=mine?'WHAM!!':'BAM!';sfxT=mine?.9:.5;
+if(mine){slow=.7;mv=0;dash=0;hull=Math.max(0,hull-20);hurt=1;warn('')}}
+function fly(dt){for(const k of tanks){const a=k.air;if(a){a.vy-=40*dt;a.x+=a.vx*dt;a.y+=a.vy*dt;a.z+=a.vz*dt;a.rx+=a.wx*dt;a.rz+=a.wz*dt;a.ry+=a.wy*dt;const g=hAt(a.x,a.z);
+if(a.y<=g&&a.vy<0){a.y=g;const power=Math.min(1.2,-a.vy/28);burst(a.x,a.z,power*.8);crack(a.x,a.z);shake=Math.max(shake,power*(k===me?2.4:.8));a.hits++;
+if(a.hits<3&&-a.vy>9){a.vy*=-.32;a.vx*=.55;a.vz*=.55;a.wx*=.45;a.wz*=.45;a.wy*=.4}else{k.air=null;k.back=.9;const near2=v=>v-Math.round(v/6.2832)*6.2832;k.tilt=[near2(a.rx),near2(a.rz)];if(k===me){mx=a.x;mz=a.z;mh=a.ry;mv=0}else{k.px=a.x;k.pz=a.z;k.h=a.ry;k.v=0}}}
+if(Math.random()<dt*30)puff(a.x,a.y+3,a.z,1.6,4)}
+else if(k.back>0){k.back=Math.max(0,k.back-dt)}
+const b=k.air;if(!b&&!k.tilt)continue;let rx,rz;
+if(b){rx=b.rx;rz=b.rz;k.g.position.set(b.x,b.y,b.z);k.g.rotation.y=b.ry}else{const u=k.back/.9,e=u*u*(3-2*u);rx=k.tilt[0]*e;rz=k.tilt[1]*e;if(k.back<=0)k.tilt=null}
+// spin about the middle of the hull, not its tracks
+k.body.rotation.set(rx,0,rz);k.body.position.set(3*Math.sin(rz),3-3*Math.cos(rz)*Math.cos(rx)+(b?0:Math.sin(k.back*3.5)*1.4),-3*Math.cos(rz)*Math.sin(rx))}}
+function allies(dt){for(let i=1;i<5;i++){const k=tanks[i];if(!up(k))continue;const dx=k.px-M.x,dz=k.pz-M.z,d=Math.hypot(dx,dz)||1,side=i%2?1:-1,danger=M.target===k&&(M.state==='wind'||M.state==='slap');
+let ax=-dz/d*side*.8,az=dx/d*side*.8;const away=danger?1.6:d<48?1.3:d>65?-.9:0;ax+=dx/d*away;az+=dz/d*away;const gx=mx-k.px,gz=mz-k.pz,g=Math.hypot(gx,gz);if(g>55){ax+=gx/g*(g-55)/15;az+=gz/g*(g-55)/15}
+for(const o of tanks)if(o!==k){const ex=k.px-o.g.position.x,ez=k.pz-o.g.position.z,e=Math.hypot(ex,ez)||1;if(e<15){ax+=ex/e*(15-e)/4;az+=ez/e*(15-e)/4}}
+k.h=turnTo(k.h,Math.atan2(-ax,-az),dt*3);k.v+=((danger?17:13)-k.v)*Math.min(1,dt*2.5);k.px+=-Math.sin(k.h)*k.v*dt;k.pz+=-Math.cos(k.h)*k.v*dt;
+k.cd-=dt;if(k.cd<=0&&d<110){k.cd=1.8+Math.random()*1.6;shoot(i,k.n++%4===0?'beam':'grenade')}}}
+const muzzle=k=>{const a=k.turret.rotation.y+k.g.rotation.y,q=k.g.position;return[q.x-Math.sin(a)*8.4,q.y+4.9,q.z-Math.cos(a)*8.4]};
+const core=()=>world(0,torso.position.y+34,8);
+function ray(o,a,e,w){o.visible=true;o.position.set((a[0]+e[0])/2,(a[1]+e[1])/2,(a[2]+e[2])/2);o.lookAt(e[0],e[1],e[2]);o.scale.set(w,w,Math.hypot(e[0]-a[0],e[1]-a[1],e[2]-a[2]))}
+function shoot(i,kind){const f=fx5[i];if(f.shot||!up(tanks[i]))return false;f.shot={kind,t:0};tanks[i].recoil=kind==='beam'?.5:1.1;const a=muzzle(tanks[i]),fl=flash[i];fl.t=.14;fl.o.visible=true;fl.o.position.set(a[0],a[1],a[2]);fl.o.material.color.setHex(kind==='beam'?0xd8a0ff:0xffd080);for(let j=0;j<4;j++)puff(a[0],a[1],a[2],.9,1.5);return true}
+function fire(kind){if(mode!=='fight'||(kind==='beam'?coolB:coolG)>0)return;if(!shoot(0,kind))return;if(kind==='beam')coolB=2;else coolG=1.2}
+function shots(dt){for(let i=0;i<5;i++){const f=fx5[i],h=f.shot;if(!h)continue;h.t+=dt;const a=muzzle(tanks[i]),e=core();
+if(h.kind==='beam'){ray(f.beam,a,e,.8+Math.random()*.6);if(h.t>.25){f.beam.visible=false;f.shot=null;if(mode!=='fight')continue;if(M.guard>0){if(!i)warn('\u2718 IT SHRUGS OFF THE BEAM')}else if(M.state!=='stun'){M.state='stun';M.st=0;M.stun=1;if(!i)warn('')}}}
+else{const u=Math.min(1,h.t/.65);f.shell.visible=u<1;f.shell.position.set(a[0]+(e[0]-a[0])*u,a[1]+(e[1]-a[1])*u+Math.sin(u*3.14)*7,a[2]+(e[2]-a[2])*u);
+if(u>=1){if(!h.hit){h.hit=1;M.hp=Math.max(0,M.hp-(i?(M.stun>0?8:4):(M.stun>0?18:10)));for(let j=0;j<6;j++)puff(e[0],e[1],e[2],2.5,8)}f.blast.visible=true;f.blast.position.set(e[0],e[1],e[2]);f.blast.scale.setScalar(2+(h.t-.65)*18);f.blast.material.opacity=Math.max(0,.8-(h.t-.65)*1.8);if(h.t>1.05){f.blast.visible=false;f.shot=null}}}}}
+let moving=false;
+function fightStep(dt){coolB=Math.max(0,coolB-dt);coolG=Math.max(0,coolG-dt);if(up(me))steer(dt);else{dash=0;dashWait=Math.max(0,dashWait-dt)}
+moving=brain(dt);allies(dt);fly(dt);
+// your tank cannot drive through its legs
+if(up(me))for(const l of legs){const p=l.pos,dx=mx-p[0],dz=mz-p[2],d=Math.hypot(dx,dz);if(d<6&&d>.1&&p[1]<hAt(p[0],p[2])+4){mx=p[0]+dx/d*6;mz=p[2]+dz/d*6}}
+const e=core();for(const k of tanks)if(up(k))k.turret.rotation.y=Math.atan2(k.g.position.x-e[0],k.g.position.z-e[2])-k.g.rotation.y;
+shots(dt);iceM.visible=M.stun>0;iceM.position.set(M.x,torso.position.y+32,M.z);iceM.rotation.y=M.h;
+$('hud').textContent='Colossus '+Math.ceil(M.hp/7)+'%  |  You '+hull+'%';
+$('bBeam').textContent=coolB>0?'\u23f3 '+Math.ceil(coolB)+'s':'\u26a1 Beam';$('bBomb').textContent='\ud83d\udca3 Grenade';$('bDash').textContent=dashWait>0?'\u23f3 Boost':'\u00bb DODGE';
+if(M.hp<=0){endFight();mode='down';endT=0;M.rear=0;moving=false;$('hud').textContent='It is falling';shake=2}
+else if(hull<=0&&!me.air){mode='lost';endFight();ui('YOUR LAWYER','Translated: Get up! I did not give you permission to lose. Again!',[['Try again',battle]])}}
+function after(){mode='after';talk([['H','It stopped moving. ...Tell me it stopped moving.','worry'],['Y','The halo stopped turning first. It is done.','look'],['H','You watched its crown while it was throwing tanks?','shock'],['Y','Someone had to find the pattern. Someone else had to shout.','smile'],['H','Excellent division of labor. Do not get used to my hand shaking.','blush','BA-DUMP'],['D','If that guards the entrance of Truman... what waits inside?',null]],()=>ui('','To be continued.',[['Fight it again',battle]]))}
+$('bBeam').onpointerdown=()=>fire('beam');$('bBomb').onpointerdown=()=>fire('grenade');$('bDash').onpointerdown=()=>{if(mode==='fight'&&dashWait<=0&&up(me)){dash=.6;dashWait=1.6}};
+const stick=$('stick'),knob=$('knob');function push(e){const r=stick.getBoundingClientRect();sx=(e.clientX-r.left-r.width/2)/45;sy=(e.clientY-r.top-r.height/2)/45;const m=Math.max(1,Math.hypot(sx,sy));sx/=m;sy/=m;knob.style.transform=`translate(${sx*40}px,${sy*40}px)`}
+stick.onpointerdown=e=>{sid=e.pointerId;stick.setPointerCapture(sid);push(e)};stick.onpointermove=e=>{if(e.pointerId===sid)push(e)};stick.onpointerup=stick.onpointercancel=()=>{sid=null;sx=sy=0;knob.style.transform=''};
+onkeydown=e=>{keys[e.code]=1;if(e.code==='Space')$('bDash').onpointerdown()};onkeyup=e=>keys[e.code]=0;
+// ---------- anime impact lines ----------
+const lc=$('lines'),lg=lc.getContext('2d');
+function speedLines(){lg.clearRect(0,0,400,800);for(let i=0;i<70;i++){const a=Math.random()*6.283,r=170+Math.random()*140,w=.008+Math.random()*.018;lg.fillStyle=i%5?'rgba(255,255,255,.85)':'rgba(20,10,35,.7)';lg.beginPath();lg.moveTo(200+Math.cos(a)*r,400+Math.sin(a)*r*1.5);lg.lineTo(200+Math.cos(a-w)*700,400+Math.sin(a-w)*900);lg.lineTo(200+Math.cos(a+w)*700,400+Math.sin(a+w)*900);lg.fill()}}
+// ---------- camera and loop ----------
+const eyeS=[0,6,6],atS=[0,13,-100];let camWas='open';
+function view(dt){const q=me.g.position;let a,b,fov=75;
+if(camMode==='open'){a=[1,6,4];b=[0,14,-100];fov=80}
+else{const sn=Math.sin(camYaw),cs=Math.cos(camYaw),d=Math.hypot(q.x-M.x,q.z-M.z),alt=Math.max(0,q.y-hAt(q.x,q.z));a=[q.x+sn*40,q.y+16+alt*.2,q.z+cs*40];b=[q.x-sn*Math.min(30,d*.6),q.y+12,q.z-cs*Math.min(30,d*.6)];fov=me.air?84:76}
+const k=camMode!==camWas?1:Math.min(1,dt*(me.air?10:5));camWas=camMode;for(let i=0;i<3;i++){eyeS[i]+=(a[i]-eyeS[i])*k;atS[i]+=(b[i]-atS[i])*k}
+cam.fov+=(fov-cam.fov)*Math.min(1,dt*6);cam.updateProjectionMatrix();cam.position.set(eyeS[0]+(Math.random()-.5)*shake,eyeS[1]+(Math.random()-.5)*shake,eyeS[2]);cam.lookAt(atS[0],atS[1],atS[2])}
+function loop(now){requestAnimationFrame(loop);const real=Math.min(.05,(now-last)/1000);last=now;
+// hit-stop, then slow motion, like an anime impact
+let dt=real;if(stop>0){stop-=real;dt=0}else if(slow>0){slow-=real;dt=real*.35}t+=dt;
+white=Math.max(0,white-real*5);$('flash').style.opacity=white;speedT=Math.max(0,speedT-real);$('lines').style.opacity=Math.min(1,speedT*1.6);if(speedT>0)speedLines();
+if(sfxT>0){sfxT-=real;if(sfxT<=0)$('sfx').hidden=true}
+if(dt>0){drive(dt);const q=me.g.position;ground.position.set(Math.round(q.x/80)*80,0,Math.round(q.z/80)*80);moving=false;
+if(mode==='fight'){const o=Math.atan2(q.x-M.x,q.z-M.z);if(!me.air&&M.state!=='slap'&&Math.hypot(q.x-M.x,q.z-M.z)>22)camYaw=turnTo(camYaw,o,dt*1.4);fightStep(dt)}
+else if(mode==='down'){endT+=dt;M.dead=Math.min(1,endT*endT/7);fly(dt);shots(dt);if(endT<2.6&&Math.random()<dt*25)burst(M.x+(Math.random()-.5)*30,M.z+(Math.random()-.5)*30,.4);if(endT>3.6)after()}
+else if(mode==='talk')M.rear+=(0-M.rear)*Math.min(1,dt*.8);
+colossus(dt,moving);detail(dt);ringStep(dt);puffStep(dt);
+// its breath and the mist around its feet
+if(Math.random()<dt*9){const l=legs[Math.random()*6|0].pos;puff(l[0],l[1]+1,l[2],3.5,8)}}
+hurt=Math.max(0,hurt-real*1.6);$('red').style.opacity=hurt;shake=Math.max(0,Math.min(3,shake)-real*2.4);
+view(real);snowStep(real*.8,cam.position.x,cam.position.z-18);R.render(W,cam)}
+setup();requestAnimationFrame(loop);
+setTimeout(()=>{$('fade').style.opacity=0;begin()},900);
+</script></body></html>
