@@ -271,8 +271,8 @@ go(()=>talking=false),
 ...look([72,5,0],[0,-2,0],6),
 ...look([-13,-18,-44],[0,0,0],4.5),
 ...look([0,32,44],[0,-8,-30],5,1),
-go(()=>{city.visible=true;city.position.set(0,hAt(0,0),P().z-330);$('hud').textContent='Truman ahead';glide=.7;rel([8,14,34],[0,0,-34])}),tw(5.5,q=>{cruise=1-q*.98;hover=q*.25;glide=.7*(1-q)})],
-()=>talk([['X','There. The king is hiding inside those walls.',null],['Y','Then we will not knock.','silver']],()=>{$('sub').hidden=$('panel').hidden=true;ui('','To be continued...',[])}))}
+...look([0,19,60],[0,0,-12],8,.3)],
+()=>{$('sub').hidden=$('panel').hidden=true;$('hud').textContent='Flying to Truman';ui('','To be continued...',[])})}
 // ---------- loop ----------
 const eyeS=[30,129,34],atS=[0,118,-16],DAY=new T.Color(FOG),NIGHT=new T.Color(0x3a2c4c);
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;run(dt);
