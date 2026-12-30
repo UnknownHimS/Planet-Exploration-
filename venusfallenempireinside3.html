@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Venus - The Frozen Sky</title><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="claude:search" content="A first-person game among floating blue ruins. A crystal dragon flies around breathing blue fire while you jump, teleport upward to stop time, and fire a beam to bring it down.">
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#060a20;font:14px system-ui;color:#d8e8ff;touch-action:none;user-select:none}canvas{display:block}button{position:fixed;border-radius:50%;width:76px;height:76px;border:2px solid #6aa8ff;background:#0a1438cc;color:#e8f4ff;font:600 14px system-ui;touch-action:none}#j{right:14px;bottom:calc(28px + env(safe-area-inset-bottom,0px))}#f{right:100px;bottom:calc(84px + env(safe-area-inset-bottom,0px));font-size:24px}#w{right:14px;bottom:calc(150px + env(safe-area-inset-bottom,0px))}#m{position:fixed;top:13%;left:10px;right:10px;text-align:center;font-size:16px;text-shadow:0 0 6px #000;pointer-events:none}.bar{position:fixed;left:15%;width:70%;height:7px;border:1px solid #6aa8ff;pointer-events:none}.bar i{display:block;height:100%}#s{position:fixed;width:130px;height:130px;margin:-65px;border-radius:50%;border:2px solid #fff6;pointer-events:none}#s i{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:#fff5}#v,#tm{position:fixed;inset:0;pointer-events:none;opacity:0}#v{background:#3060ff}#tm{background:radial-gradient(transparent 35%,#9fd0ffaa);border:3px solid #cfe6ff;box-sizing:border-box}#x{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff9;pointer-events:none}</style></head><body>
+<div id="v"></div><div id="tm"></div><div id="x"></div><div class="bar" style="top:10px"><i id="hp" style="background:#e8504a"></i></div><div class="bar" style="top:24px"><i id="dh" style="background:#38a0ff"></i></div><div id="m"></div><div id="s" hidden><i></i></div><button id="w">⇧ WARP</button><button id="j">JUMP</button><button id="f">🔥</button>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=i=>document.getElementById(i),T=THREE,R=new T.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio||1,1.1));R.setSize(innerWidth,innerHeight);document.body.prepend(R.domElement);
+const W=new T.Scene(),cam=new T.PerspectiveCamera(72,innerWidth/innerHeight,.1,900);onresize=()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();R.setSize(innerWidth,innerHeight)};
+W.fog=new T.Fog(0x1c2f78,35,230);W.add(new T.HemisphereLight(0x8ab4ff,0x141030,.8));const moon=new T.DirectionalLight(0xbcd4ff,.8);moon.position.set(2,7,-5);W.add(moon);
+const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),rnd=(a=1)=>(Math.random()-.5)*a;
+const tex=(w,h,fn)=>{const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'));const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;return t};
+const stoneT=tex(256,256,g=>{g.fillStyle='#10142a';g.fillRect(0,0,256,256);for(let r=0;r<6;r++)for(let i=-1;i<4;i++){const v=48+Math.random()*34;g.fillStyle=`rgb(${v},${v+6},${v+30})`;g.fillRect(i*72+(r%2)*36+2,r*43+2,68,39)}for(let i=0;i<2200;i++){g.fillStyle=i%5?'rgba(0,0,10,.3)':'rgba(150,180,255,.22)';g.fillRect(Math.random()*256,Math.random()*256,3,3)}});
+const veins=(base,n)=>tex(256,256,g=>{g.fillStyle=base;g.fillRect(0,0,256,256);g.shadowColor='#8fe0ff';g.shadowBlur=6;for(let i=0;i<n;i++){g.strokeStyle=i%3?'#2a8cff':'#bfeaff';g.lineWidth=i%3?1.5:.8;let x=Math.random()*256,y=Math.random()*256;g.beginPath();g.moveTo(x,y);for(let j=0;j<6;j++){x+=rnd(60);y+=rnd(60);g.lineTo(x,y)}g.stroke()}});
+const stone=new T.MeshPhongMaterial({map:stoneT,bumpMap:stoneT,bumpScale:.15,shininess:30,specular:0x304a90}),gold=new T.MeshPhongMaterial({color:0x8a7440,emissive:0x201804,shininess:80});
+const glow=(c,o=1)=>new T.MeshBasicMaterial({color:c,transparent:true,opacity:o,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide});
+const halo=tex(64,64,g=>{const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'#fff');r.addColorStop(.3,'rgba(255,255,255,.5)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64)});
+const spr=(c,size,p=W,add=true)=>{const s=new T.Sprite(new T.SpriteMaterial({map:halo,color:c,transparent:true,depthWrite:false,blending:add?T.AdditiveBlending:T.NormalBlending}));s.scale.setScalar(size);p.add(s);return s};
+const sky=new T.Mesh(new T.SphereGeometry(400,32,16),new T.MeshBasicMaterial({side:T.BackSide,fog:false,map:tex(1024,512,g=>{const l=g.createLinearGradient(0,0,0,512);l.addColorStop(0,'#050a28');l.addColorStop(.35,'#122a78');l.addColorStop(.55,'#2a55b0');l.addColorStop(1,'#0a0e28');g.fillStyle=l;g.fillRect(0,0,1024,512);for(let i=0;i<220;i++){g.fillStyle=i%2?'rgba(90,150,255,.07)':'rgba(150,100,255,.06)';g.beginPath();g.ellipse(Math.random()*1024,Math.random()*300,20+Math.random()*90,8+Math.random()*30,Math.random()*3,0,7);g.fill()}g.fillStyle='#dceaff';for(let i=0;i<900;i++)g.fillRect(Math.random()*1024,Math.random()*290,Math.random()<.08?2:1,1)})}));W.add(sky);
+const bigMoon=spr(0xbfd8ff,60);bigMoon.position.set(40,190,-300);bigMoon.material.fog=false;
+function box(w,h,d,x,y,z,m=stone,p=W){const g=new T.BoxGeometry(w,h,d),u=g.attributes.uv,n=g.attributes.normal;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*(Math.abs(n.getX(i))>.5?d:w)/4,u.getY(i)*(Math.abs(n.getY(i))>.5?d:h)/4);const o=new T.Mesh(g,m);o.position.set(x,y,z);p.add(o);return o}
+const P=[];
+function plat(x,y,z,w,d){box(w,.45,d,x,y-.22,z);box(w*.9,1.2,d*.9,x,y-1,z);box(w*.62,2,d*.62,x,y-2.5,z);box(w*.3,3,d*.3,x,y-4.8,z);box(w*1.02,.1,d*1.02,x,y-.5,z,gold);const r=box(.14,1.1,.05,x,y-1.1,z+d*.45+.03,glow(0x40a0ff,.9));r.scale.y=1;P.push({x,y,z,w,d,h:6})}
+plat(0,0,0,9,9);plat(0,0,-10,4,4);plat(-3,1.5,-16,3.5,3.5);plat(1,3,-22,3.5,3.5);plat(1,3,-31,7,7);plat(-4,5.5,-40,3,3);plat(0,7,-46,3,3);
+// too high to jump: warp up to this one
+plat(0,18,-60,7,7);plat(3,18,-70,3,3);plat(-1,19,-77,3,3);plat(0,20,-90,13,13);
+for(let i=0;i<40;i++){const s=i%2?1:-1,x=s*(16+Math.random()*55),z=15-Math.random()*170,y=-20+Math.random()*40,w=2+Math.random()*5;box(w,w*3,w,x,y,z);box(w*1.4,.8,w*1.4,x,y+w*1.5,z);box(w*.12,w*1.6,.1,x,y,z+w/2+.06,glow(0x3090ff,.85));if(i%5===0){const l=box(w*.5,w*5,.1,x+w,y-w,z,glow(0x88bbff,.25))}}
+for(let i=0;i<46;i++){const c=spr(0x7090d8,18+Math.random()*26,W,false);c.material.opacity=.3;c.position.set(rnd(140),-16-Math.random()*6,20-Math.random()*150)}
+const crystal=new T.Mesh(new T.OctahedronGeometry(1.1),new T.MeshPhongMaterial({color:0x60b0ff,emissive:0x2060ff,shininess:100,transparent:true,opacity:.9}));crystal.position.set(0,23,-93);crystal.scale.y=2.3;W.add(crystal);spr(0x3080ff,11).position.copy(crystal.position);box(3,1.6,3,0,20.8,-93);
+const rings=[5,3,2].map((r,i)=>{const o=new T.Mesh(new T.TorusGeometry(r,.09+i*.02,6,60),gold);o.position.copy(crystal.position);W.add(o);return o});
+// ---------- the crystal dragon ----------
+const skin=new T.MeshPhongMaterial({color:0x2c5ac8,map:veins('#31457a',40),emissive:0x0a2a80,specular:0xaad0ff,shininess:90,flatShading:true}),belly=new T.MeshPhongMaterial({color:0xb8c4dc,emissive:0x101830,flatShading:true}),ice=new T.MeshPhongMaterial({color:0x9fd0ff,emissive:0x1858d0,shininess:120,flatShading:true}),dark=new T.MeshPhongMaterial({color:0x101c48,flatShading:true}),eyeM=new T.MeshBasicMaterial({color:0xbff4ff});
+const G=(p,x=0,y=0,z=0)=>{const o=new T.Group();o.position.set(x,y,z);p.add(o);return o};
+const M=(p,g,m,x=0,y=0,z=0,sx=1,sy=1,sz=1)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);p.add(o);return o};
+const ball=new T.IcosahedronGeometry(1,1),cone=new T.ConeGeometry(1,1,4);
+const spike=(p,m,a,b,r)=>{const d=V(...b).sub(V(...a)),o=M(p,cone,m,a[0]+d.x/2,a[1]+d.y/2,a[2]+d.z/2,r,d.length(),r);o.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());return o};
+const dragon=G(W),seg=[];const N=22;
+for(let i=0;i<N;i++){const s=G(dragon),r=i<5?.55+i*.07:i<10?1.25-Math.abs(i-7)*.1:Math.max(.12,1.05-(i-9)*.078);
+const c=M(s,new T.CylinderGeometry(r*.92,r,1.35,7),skin);c.rotation.x=Math.PI/2;M(s,ball,skin,0,0,0,r,r,r*.8);M(s,ball,belly,0,-r*.45,0,r*.72,r*.62,.8);spike(s,ice,[0,r*.7,.2],[0,r*1.9+.25,-.9],r*.24);if(i%2===0)for(const k of[-1,1])spike(s,ice,[k*r*.8,r*.3,0],[k*r*1.5,r*.7,-1],r*.16);s.r=r;seg.push(s)}
+for(const k of[-1,1])spike(seg[N-1],ice,[0,0,0],[k*1.5,0,-2.6],.35);
+const head=G(dragon);M(head,ball,skin,0,0,0,.85,.7,.95);spike(head,skin,[0,.05,.5],[0,-.05,2.6],.6);const jaw=G(head,0,-.3,.3);spike(jaw,skin,[0,0,0],[0,-.15,2.1],.4);
+for(const k of[-1,1]){M(head,ball,eyeM,k*.52,.22,.72,.14,.11,.18);spr(0x60d0ff,.9,head).position.set(k*.6,.24,.8);
+spike(head,dark,[k*.45,.45,0],[k*1.1,1.5,-2.2],.24);spike(head,ice,[k*.55,.15,-.2],[k*1.5,.5,-1.9],.18);spike(head,ice,[k*.5,-.2,-.1],[k*1.2,-.7,-1.4],.14);spike(head,dark,[k*.3,.55,.2],[k*.45,1.6,-1],.14);
+for(let i=0;i<5;i++){spike(head,belly,[k*(.34-i*.045),-.24,.9+i*.3],[k*(.34-i*.045),-.56,.9+i*.3],.07);spike(jaw,belly,[k*(.28-i*.04),.02,.6+i*.3],[k*(.28-i*.04),.3,.6+i*.3],.06)}}
+const mouth=G(head,0,-.3,2.3),throat=spr(0x40a0ff,1,head);throat.position.set(0,-.3,1.2);
+const wingT=veins('#122a70',90),wingM=new T.MeshPhongMaterial({map:wingT,emissive:0xffffff,emissiveMap:wingT,emissiveIntensity:.45,side:T.DoubleSide,transparent:true,opacity:.9});
+function membrane(p,pts){const v=[],u=[];for(let i=1;i<pts.length-1;i++)for(const q of[pts[0],pts[i],pts[i+1]]){v.push(...q);u.push(q[0]/12,q[2]/12)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('uv',new T.Float32BufferAttribute(u,2));g.computeVertexNormals();M(p,g,wingM)}
+const wings=[-1,1].map(k=>{const a=G(seg[6],k*.8,.7,0),E=[k*4.5,1.2,.8];spike(a,dark,[0,0,0],E,.32);membrane(a,[[0,0,0],E,[k*4.2,.2,-4.2],[k*2.5,0,-2.6],[0,0,-3.4]]);
+const b=G(a,...E),tips=[[k*7,.6,-.4],[k*6,0,-4],[k*3,-.2,-5.6],[k*.3,-.2,-4.6]];for(const q of tips.slice(0,3))spike(b,dark,[0,0,0],q,.16);spike(b,ice,[0,0,0],[k*.7,.3,1.4],.2);
+for(let i=0;i<3;i++){const m=[(tips[i][0]+tips[i+1][0])*.38,0,(tips[i][2]+tips[i+1][2])*.38];membrane(b,[[0,0,0],tips[i],m,tips[i+1]])}return{a,b,k}});
+const legs=[];for(const i of[6,11])for(const k of[-1,1]){const h=G(seg[i],k*seg[i].r*.8,-.3,0),kn=[k*.6,-1.3,.2];spike(h,skin,[0,0,0],kn,.55);spike(h,ice,[k*.3,-.4,0],[k*1.3,-.5,-1],.2);const l=G(h,...kn);spike(l,skin,[0,0,0],[0,-1.2,.7],.32);for(const c of[-1,0,1])spike(l,dark,[c*.15,-1.15,.65],[c*.45,-1.8,1.3],.12);legs.push({h,l,ph:i+k})}
+dragon.scale.setScalar(1.25);
+// the flight path: every body part follows the one ahead
+const path=s=>V(Math.sin(s*.33)*22,17+Math.sin(s*.71)*6,-48+Math.cos(s*.33)*40+Math.sin(s*.9)*3).multiplyScalar(1/1.25);
+const pool=[...Array(200)].map(()=>{const s=spr(0x40a0ff,1);s.visible=false;return{s,v:V(),t:0,l:1}});let pi=0;
+function puff(pos,vel,c,life,size,smoke){const p=pool[pi=(pi+1)%pool.length];p.s.visible=true;p.s.position.copy(pos);p.v.copy(vel);p.t=0;p.l=life;p.size=size;p.smoke=smoke;p.s.material.color.setHex(c);p.s.material.blending=smoke?T.NormalBlending:T.AdditiveBlending}
+const light=new T.PointLight(0x3090ff,0,60);W.add(light);
+let x=0,y=0,z=2,vy=0,yaw=0,pitch=.1,ground=null,coyote=0,buffer=0,climb=null,cp=[0,0,2],t=0,dt2=0,hp=100,dhp=15,cool=0,shot=0,frozen=false,hold=-1,wcool=0,done=false,flash=0,msgT=0,shake=0,fall=0,burn=0,head0=null,fly=0;
+const say=(s,d=4)=>{$('m').textContent=s;msgT=d};say('Aim UP and hold WARP to stop time. The longer you hold, the farther you go.',9);
+const marker=spr(0x9fe0ff,1.6);marker.visible=false;const beam=new T.Mesh(new T.CylinderGeometry(.07,.28,1,8,1,true),glow(0xff5018,.95));beam.visible=false;W.add(beam);
+const keys={};let mx=0,my=0,sid=null,lid=null,sx=0,sy=0,lx=0,ly=0;
+R.domElement.onpointerdown=e=>{if(e.clientX<innerWidth/2&&sid===null){sid=e.pointerId;sx=e.clientX;sy=e.clientY;$('s').hidden=false;$('s').style.left=sx+'px';$('s').style.top=sy+'px'}else{lid=e.pointerId;lx=e.clientX;ly=e.clientY}};
+const look=(dx,dy)=>{yaw-=dx*.006;pitch=Math.max(-1.45,Math.min(1.45,pitch-dy*.005))};
+addEventListener('pointermove',e=>{if(e.pointerId===sid){let a=(e.clientX-sx)/60,b=(e.clientY-sy)/60;const m=Math.max(1,Math.hypot(a,b));mx=a/m;my=b/m;$('s').firstChild.style.transform=`translate(${mx*45}px,${my*45}px)`}else if(e.pointerId===lid){look(e.clientX-lx,e.clientY-ly);lx=e.clientX;ly=e.clientY}});
+const up=e=>{if(e.pointerId===sid){sid=null;mx=my=0;$('s').hidden=true;$('s').firstChild.style.transform=''}if(e.pointerId===lid)lid=null};addEventListener('pointerup',up);addEventListener('pointercancel',up);
+const aimDir=()=>V(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
+// where the warp would take you: farther the longer you hold, landing on a ledge if the aim meets one
+function target(){const d=aimDir(),o=V(x,y+1.7,z),far=4+Math.min(1,hold/1.5)*30;let q=o;for(let s=1;s<=far;s+=.4){q=o.clone().addScaledVector(d,s);if(d.y<0)for(const p of P)if(Math.abs(q.x-p.x)<p.w/2&&Math.abs(q.z-p.z)<p.d/2&&q.y<=p.y+.3&&q.y>p.y-1.5)return{x:q.x,y:p.y,z:q.z,p}}return{x:q.x,y:q.y-1.7,z:q.z}}
+function release(){if(hold<0)return;const g=target();hold=-1;marker.visible=false;
+if(pitch>.15){if(wcool>0)return say('Warp is recharging.',1.5);[x,y,z]=[g.x,g.y,g.z];if(!frozen)say('Time has stopped. Aim DOWN and warp to land.');frozen=true}
+else if(frozen&&pitch<-.1){[x,y,z]=[g.x,g.y,g.z];frozen=false;wcool=3;ground=g.p||null;say(g.p?'Time flows again.':'Time flows again. No ledge there!',2)}
+else return say(frozen?'Aim DOWN to come back.':'Aim UP to warp.',2);vy=0;climb=null;flash=.7}
+$('w').onpointerdown=e=>{$('w').setPointerCapture(e.pointerId);hold=0;lx=e.clientX;ly=e.clientY};$('w').onpointermove=e=>{if(hold>=0){look(e.clientX-lx,e.clientY-ly);lx=e.clientX;ly=e.clientY}};$('w').onpointerup=release;$('w').onpointercancel=()=>{hold=-1;marker.visible=false};
+function fire(){if(cool>0||done)return;cool=1.5;shot=.3;shake=.4;const d=aimDir(),o=V(x,y+1.3,z);let len=60;const h=head.getWorldPosition(V());
+const hit=[h,...seg.map(s=>s.getWorldPosition(V()))].find(q=>{const r=q.clone().sub(o),a=r.dot(d);return a>0&&a<90&&r.addScaledVector(d,-a).length()<2.6});
+if(hit&&dhp>0){len=hit.distanceTo(o);dhp--;for(let i=0;i<16;i++)puff(hit,V(rnd(14),rnd(14),rnd(14)),0xff8040,.6,1);if(dhp===0){say('The dragon is falling! Take the crystal.',8);frozen=false}}
+beam.position.copy(o).addScaledVector(d,len/2);beam.scale.y=len;beam.quaternion.setFromUnitVectors(V(0,1,0),d)}
+$('j').onpointerdown=()=>buffer=.15;$('f').onpointerdown=fire;
+onkeydown=e=>{keys[e.code]=1;if(e.code==='Space')buffer=.15;if(e.code==='KeyF')fire();if(e.code==='KeyQ'&&hold<0)hold=0};onkeyup=e=>{keys[e.code]=0;if(e.code==='KeyQ')release()};
+function respawn(why){[x,y,z]=cp;vy=0;climb=null;ground=null;frozen=false;hp=100;yaw=0;pitch=.1;flash=1;say(why,3)}
+function dragonStep(dt){
+if(dhp<=0){fall+=dt;dragon.position.y=-fall*fall*4;light.intensity=0;return}
+const c=(t%12),attacking=c>5.5;fly+=dt*(attacking?.3:1);const flap=Math.sin(fly*2.6+t*.6);
+for(let i=0;i<N;i++){const lag=(i+2)*.085,a=path(fly-lag),b=path(fly-lag+.05);if(i<5){a.y+=Math.sin(i/5*3.14)*2;b.y+=Math.sin(i/5*3.14)*2}a.x+=Math.sin(t*2-i*.45)*.25;a.y+=flap*-.3*Math.sin(i*.3+1);seg[i].position.copy(a);seg[i].lookAt(b.sub(path(fly-lag)).add(a).multiplyScalar(1.25))}
+for(const w of wings){const f=Math.sin(fly*2.6+t*.6);w.a.rotation.z=w.k*(f*.55+.15);w.b.rotation.z=w.k*Math.sin(fly*2.6+t*.6-1)*.5;w.a.rotation.y=w.k*Math.cos(fly*2.6+t*.6)*.15}
+for(const l of legs){l.h.rotation.x=.5+Math.sin(t*1.7+l.ph)*.15;l.l.rotation.x=.4+Math.sin(t*1.7+l.ph-1)*.2}
+const hp0=seg[0].position.clone(),fw=path(fly).sub(path(fly-.2)).normalize(),want=hp0.addScaledVector(fw,1.6);want.y+=1;if(!head0)head0=want.clone();head0.lerp(want,Math.min(1,dt*8));head.position.copy(head0);head.lookAt(x,y+1.5,z);
+// notice, charge, blast, exhale
+const charge=c>5.5&&c<7.5?(c-5.5)/2:0,blast=c>=7.5&&c<10.5,puffOut=c>=10.5&&c<11.4;
+jaw.rotation.x=blast?.6+Math.sin(t*30)*.06:charge*.35+.06;head.rotateX(charge*.25);
+throat.scale.setScalar(.6+charge*3.5+(blast?3+Math.random():0));throat.material.opacity=charge+(blast?1:0);
+dragon.updateMatrixWorld(true);const mo=mouth.getWorldPosition(V()),dir=V(x,y+1,z).sub(mo),dist=dir.length();dir.normalize();light.position.copy(mo);light.intensity=charge*3+(blast?5+Math.random()*2:0);
+if(charge&&Math.random()<charge*.5){const q=mo.clone().add(V(rnd(4),rnd(4),rnd(4)));puff(q,mo.clone().sub(q).multiplyScalar(2.5),0x80d0ff,.4,.5)}
+if(blast){for(let i=0;i<5;i++)puff(mo,dir.clone().multiplyScalar(30+Math.random()*14).add(V(rnd(i*3),rnd(i*3),rnd(i*3))),[0xffffff,0xbfeaff,0x40b0ff,0x2060ff,0x3020c0][i],1.3,1.4);
+if(Math.random()<.2)puff(mo,dir.clone().multiplyScalar(14),0x1a2448,1.8,1.2,true);shake=Math.max(shake,.35);burn-=dt;if(burn<=0&&dist<48){burn=.45;hp-=12;flash=.5}}
+if(puffOut)puff(mo,V(rnd(2),1.5,rnd(2)).addScaledVector(dir,5),0x6a7aa0,1.6,.8,true)}
+function step(dt){const real=dt;dt2=frozen?0:dt;t+=dt2;
+let f=-my+(keys.KeyW?1:0)-(keys.KeyS?1:0),s=mx+(keys.KeyD?1:0)-(keys.KeyA?1:0);const m=Math.max(1,Math.hypot(f,s));f/=m;s/=m;
+const wx=-Math.sin(yaw)*f+Math.cos(yaw)*s,wz=-Math.cos(yaw)*f-Math.sin(yaw)*s;
+buffer-=real;coyote=ground?.12:coyote-real;if(hold>=0){hold+=real;const g=target();marker.visible=true;marker.position.set(g.x,g.y+(g.p?.4:1.7),g.z)}
+if(frozen){x+=wx*3*real;z+=wz*3*real}
+else if(climb){climb.k=Math.min(1,climb.k+real/.55);const k=climb.k,q=Math.max(0,k*1.6-.6);y=climb.y0+(climb.y1-climb.y0)*Math.min(1,k*1.5);x=climb.x0+(climb.x1-climb.x0)*q;z=climb.z0+(climb.z1-climb.z0)*q;if(k>=1){ground=climb.p;climb=null;vy=0}}
+else{if(buffer>0&&coyote>0){vy=9.2;coyote=0;buffer=0}x+=wx*7*real;z+=wz*7*real;vy-=22*real;const old=y;y+=vy*real;ground=null;
+for(const p of P){const hw=p.w/2+.35,hd=p.d/2+.35,ox=x-p.x,oz=z-p.z;
+if(Math.abs(ox)<hw+.5&&Math.abs(oz)<hd+.5&&p.y-old>.35&&p.y-old<2.5&&vy<5&&(wx*-ox+wz*-oz)>.3){climb={p,k:0,x0:x,y0:y,z0:z,y1:p.y,x1:p.x+Math.max(-p.w/2+.3,Math.min(p.w/2-.3,ox)),z1:p.z+Math.max(-p.d/2+.3,Math.min(p.d/2-.3,oz))};break}
+if(Math.abs(ox)<hw&&Math.abs(oz)<hd){if(vy<=0&&old>=p.y-.3&&y<=p.y){y=p.y;vy=0;ground=p}else if(y<p.y-.3&&y+1.8>p.y-p.h){if(hw-Math.abs(ox)<hd-Math.abs(oz))x=p.x+Math.sign(ox)*hw;else z=p.z+Math.sign(oz)*hd}}}
+if(ground&&ground.w>=7&&ground.z<cp[2]-10){cp=[ground.x,ground.y,ground.z+1];say('Checkpoint',2)}
+if(y<-18||(y<cp[1]-22))respawn('You fell into the clouds.')}
+if(!frozen){dragonStep(dt);
+for(const p of pool){if(!p.s.visible)continue;p.t+=dt;const q=p.t/p.l;if(q>=1){p.s.visible=false;continue}p.s.position.addScaledVector(p.v,dt);if(p.smoke){p.v.multiplyScalar(1-dt*2);p.v.y+=dt*2}else p.v.add(V(rnd(20*dt),rnd(20*dt),rnd(20*dt)));p.s.scale.setScalar(p.size*(1+q*3.5));p.s.material.opacity=(p.smoke?.45:.9)*(1-q)}
+rings.forEach((r,i)=>{r.rotation.x=Math.PI/2+Math.sin(t*.5+i*2)*(.15+i*.4);r.rotation.y=t*(.3+i*.3)});crystal.rotation.y=t}
+if(hp<=0)respawn('The blue fire got you.');
+if(!done&&dhp<=0&&Math.hypot(x,z+93)<3.5&&y>19){done=true;say('The sky crystal is yours.',999)}}
+let last=performance.now();
+function loop(now){requestAnimationFrame(loop);const dt=Math.min(.033,(now-last)/1000);last=now;step(dt);
+cool=Math.max(0,cool-dt);wcool=Math.max(0,wcool-dt2);shot-=dt;beam.visible=shot>0;$('f').textContent=cool>0?'…':'🔥';$('w').textContent=hold>=0?Math.round(Math.min(1,hold/1.5)*100)+'%':wcool>0?Math.ceil(wcool):'⇧ WARP';
+flash=Math.max(0,flash-dt*2);$('v').style.opacity=flash;$('tm').style.opacity=frozen?1:0;R.domElement.style.filter=frozen?'saturate(.25) brightness(1.15)':'';$('hp').style.width=Math.max(0,hp)+'%';$('dh').style.width=dhp/.15+'%';msgT-=dt;if(msgT<0)$('m').textContent='';shake=Math.max(0,shake-dt*1.5);
+cam.position.set(x,y+1.7+Math.sin(performance.now()*.037)*shake*.12,z);cam.rotation.set(pitch,yaw,0,'YXZ');sky.position.copy(cam.position);R.render(W,cam)}
+requestAnimationFrame(loop);
+</script></body></html>
