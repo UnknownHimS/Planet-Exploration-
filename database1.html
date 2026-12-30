@@ -1,0 +1,11 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Venus database</title>
+<style>body{margin:0;padding:20px;background:#140c08;color:#f4e2b8;font:16px system-ui}h1{font:700 22px serif;color:#e8b848}div{padding:12px;margin:8px 0;border:1px solid #6a4a20;border-radius:10px;display:flex;justify-content:space-between;gap:8px}button{display:block;width:100%;padding:14px;margin-top:10px;border-radius:10px;border:1px solid #e8b848;background:#2a1a0c;color:#f4e2b8;font-size:16px}</style></head><body>
+<h1>Venus · Saved progress</h1><main id="m"></main><button id="p">Back to the map</button><button id="r">Erase all progress</button>
+<script>
+const get=k=>{try{return JSON.parse(localStorage.getItem(k))||null}catch(e){return null}},raw=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const seen=(get('venusWorld')||{}).seen||{},areas=[11,12,21,22].filter(k=>seen[k]).length,slain=!!raw('venusRedPower'),ruins=!!(get('venus2')||{}).done,sky=!!(get('venus3')||{}).done;
+const rows=[['Fallen Empire',Math.round((areas+slain+ruins+sky)/7*100)+'%'],['Map areas visited',areas+' / 4'],['World 1 dragon',slain?'Slain':'Not yet'],['Sword',slain?'Earned':'Locked'],['Burning Ruins',ruins?'Crossed':'Not yet'],['Frozen Sky crystal',sky?'Taken':'Not yet']];
+for(const[a,b]of rows){const d=document.createElement('div');d.innerHTML='<span>'+a+'</span><b>'+b+'</b>';document.getElementById('m').append(d)}
+document.getElementById('p').onclick=()=>location.href='venus22.html';
+let sure=false;document.getElementById('r').onclick=e=>{if(!sure){sure=true;e.target.textContent='Tap again to erase everything';return}try{for(const k of['venusWorld','venusStory1','venusRedPower','venus2','venus3'])localStorage.removeItem(k)}catch(x){}location.reload()};
+</script></body></html>
